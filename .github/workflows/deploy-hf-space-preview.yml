@@ -3,11 +3,23 @@ name: deploy-hf-space-preview
 on:
   pull_request:
     paths:
+      - "app.py"
+      - "pages/**"
+      - "modele/**"
+      - "assets/**"
+      - "requirements.txt"
+      - "runtime.txt"
       - "hf_space/**"
       - ".github/workflows/deploy-hf-space-preview.yml"
   push:
     branches-ignore: ["main", "master"]
     paths:
+      - "app.py"
+      - "pages/**"
+      - "modele/**"
+      - "assets/**"
+      - "requirements.txt"
+      - "runtime.txt"
       - "hf_space/**"
       - ".github/workflows/deploy-hf-space-preview.yml"
   workflow_dispatch:
@@ -59,10 +71,23 @@ jobs:
 
           git clone "https://oauth2:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO_PREVIEW}" hf-space-preview
 
+          rm -rf hf-deploy
+          mkdir -p hf-deploy/pages
+          mkdir -p hf-deploy/hf_space
+
+          cp app.py hf-deploy/app.py
+          cp requirements.txt hf-deploy/requirements.txt
+          if [ -f runtime.txt ]; then cp runtime.txt hf-deploy/runtime.txt; fi
+
+          rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
+          rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
+          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" modele/ hf-deploy/modele/; fi
+          if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
+
           rsync -av --delete \
             --exclude ".git" \
             --exclude "__pycache__" \
-            hf_space/ hf-space-preview/
+            hf-deploy/ hf-space-preview/
 
           printf "branch=%s\ncommit=%s\n" "${{ steps.branch.outputs.name }}" "${GITHUB_SHA}" > hf-space-preview/PREVIEW_SOURCE.txt
 
