@@ -78,6 +78,9 @@ jobs:
           cp app.py hf-deploy/app.py
           cp requirements.txt hf-deploy/requirements.txt
           if [ -f runtime.txt ]; then cp runtime.txt hf-deploy/runtime.txt; fi
+          if [ -f hf_space/README.md ]; then
+            cp hf_space/README.md hf-deploy/README.md
+          fi
 
           if [ -d "pages" ]; then
             rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
