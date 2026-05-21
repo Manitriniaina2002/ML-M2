@@ -14,7 +14,7 @@ on:
 
 jobs:
   sync-preview-to-main:
-    if: github.actor != 'dependabot[bot]' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    if: github.actor != 'dependabot[bot]' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
 
     env:
