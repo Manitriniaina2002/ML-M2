@@ -60,7 +60,11 @@ jobs:
           cp requirements.txt hf-deploy/requirements.txt
           if [ -f runtime.txt ]; then cp runtime.txt hf-deploy/runtime.txt; fi
 
-          rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
+          if [ -d "pages" ]; then
+            rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
+          else
+            echo "pages/ directory not found; skipping pages sync"
+          fi
           rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
           if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" modele/ hf-deploy/modele/; fi
           if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
