@@ -300,3 +300,83 @@ https://pokemon-predictor.api.example.com/predict
 
 **Projet créé**: 2026
 **Statut**: En production - Pipeline validé ✅
+
+---
+
+## 🔄 Mise à jour: Supervisé / Non supervisé
+
+Le projet est maintenant organisé en deux workflows explicites:
+
+- `Pokemon` en apprentissage supervisé (classification)
+- `Sonar` en apprentissage non supervisé (clustering)
+
+### Structure
+
+```
+ML-M2/
+├── pokemon_supervised/
+│   └── __init__.py
+├── sonar_unsupervised/
+│   └── __init__.py
+├── scripts/
+│   ├── train_pokemon_supervised.py
+│   └── train_sonar_unsupervised.py
+├── pages/
+│   ├── Pokemon.py
+│   └── sonar.py
+└── modele/
+```
+
+### 1) Pokémon — Supervisé (classification)
+
+- Source: `data/Pokedex/pokedex.csv` + `data/Pokedex/combats.csv`
+- Entrées: stats numériques (HP, attaque, défense, vitesse, etc.) enrichies par stats de combats
+- Sortie: label catégoriel (par défaut `TYPE_1`)
+- Script: `scripts/train_pokemon_supervised.py`
+
+Artefacts générés dans `modele/`:
+
+- `pokemon_supervised.pkl`
+- `pokemon_label_encoder.pkl`
+- `pokemon_feature_names.json`
+- `pokemon_metrics.json`
+- `pokemon_confusion_matrix.png`
+
+Commande:
+
+```bash
+python scripts/train_pokemon_supervised.py --data-dir data/Pokedex --output-dir modele --target TYPE_1
+```
+
+### 2) Sonar — Non supervisé (PCA + KMeans)
+
+- Source: `data/sonar.all-data.csv`
+- Labels Rock/Mine ignorés pour l'entraînement
+- Approche: standardisation + KMeans + projection PCA (2D)
+- Script: `scripts/train_sonar_unsupervised.py`
+
+Artefacts générés dans `modele/`:
+
+- `sonar_kmeans.pkl`
+- `sonar_pca.pkl`
+- `sonar_scaler.pkl`
+- `sonar_clusters.csv`
+- `sonar_pca_clusters.png`
+- `sonar_metrics.json`
+
+Commande:
+
+```bash
+python scripts/train_sonar_unsupervised.py --data-dir data --output-dir modele --n-clusters 2
+```
+
+### 3) Interface web
+
+- `pages/Pokemon.py`: prédiction supervisée + matrice de confusion
+- `pages/sonar.py`: clustering non supervisé + visualisation PCA
+
+Lancement:
+
+```bash
+streamlit run app.py
+```
