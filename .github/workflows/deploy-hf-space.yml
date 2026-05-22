@@ -45,93 +45,92 @@ jobs:
             echo "Missing variable HF_SPACE_REPO (example: your-username/your-space-name)"
             exit 1
           fi
+      - name: Deploy to Hugging Face Space
+        run: |
+          set -euo pipefail
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
 
-            - name: Deploy to Hugging Face Space
-              run: |
-                set -euo pipefail
-                git config --global user.email "github-actions[bot]@users.noreply.github.com"
-                git config --global user.name "github-actions[bot]"
+          git clone "https://oauth2:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO}" hf-space
 
-                git clone "https://oauth2:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO}" hf-space
+          rm -rf hf-deploy
+          mkdir -p hf-deploy/pages
+          mkdir -p hf-deploy/hf_space
 
-                rm -rf hf-deploy
-                mkdir -p hf-deploy/pages
-                mkdir -p hf-deploy/hf_space
+          cp app.py hf-deploy/app.py
+          cp requirements.txt hf-deploy/requirements.txt
+          if [ -f runtime.txt ]; then cp runtime.txt hf-deploy/runtime.txt; fi
+          if [ -f hf_space/README.md ]; then
+            cp hf_space/README.md hf-deploy/README.md
+          fi
 
-                cp app.py hf-deploy/app.py
-                cp requirements.txt hf-deploy/requirements.txt
-                if [ -f runtime.txt ]; then cp runtime.txt hf-deploy/runtime.txt; fi
-                if [ -f hf_space/README.md ]; then
-                  cp hf_space/README.md hf-deploy/README.md
-                fi
+          if [ -d "pages" ]; then
+            rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
+          else
+            echo "pages/ directory not found; skipping pages sync"
+          fi
+          rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
+          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.pkl" --exclude "*.png" modele/ hf-deploy/modele/; fi
+          if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
 
-                if [ -d "pages" ]; then
-                  rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
-                else
-                  echo "pages/ directory not found; skipping pages sync"
-                fi
-                rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
-                if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.pkl" --exclude "*.png" modele/ hf-deploy/modele/; fi
-                if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
+          # Remove any files larger than 10MB from the deployment bundle (Hugging Face rejects >10MB files)
+          if [ -d "hf-deploy/modele" ]; then
+            echo "Listing files >10MB in hf-deploy/modele (these will be removed before push):"
+            find hf-deploy/modele -type f -size +10M -print || true
+            find hf-deploy/modele -type f -size +10M -exec rm -f {} \; || true
+          fi
+          if [ -d "hf-deploy/hf_space" ]; then
+            echo "Listing files >10MB in hf-deploy/hf_space (these will be removed before push):"
+            find hf-deploy/hf_space -type f -size +10M -print || true
+            find hf-deploy/hf_space -type f -size +10M -exec rm -f {} \; || true
+          fi
 
-                # Remove any files larger than 10MB from the deployment bundle (Hugging Face rejects >10MB files)
-                if [ -d "hf-deploy/modele" ]; then
-                  echo "Listing files >10MB in hf-deploy/modele (these will be removed before push):"
-                  find hf-deploy/modele -type f -size +10M -print || true
-                  find hf-deploy/modele -type f -size +10M -exec rm -f {} \; || true
-                fi
-                if [ -d "hf-deploy/hf_space" ]; then
-                  echo "Listing files >10MB in hf-deploy/hf_space (these will be removed before push):"
-                  find hf-deploy/hf_space -type f -size +10M -print || true
-                  find hf-deploy/hf_space -type f -size +10M -exec rm -f {} \; || true
-                fi
+          rsync -av --delete \
+            --exclude ".git" \
+            --exclude "__pycache__" \
+            hf-deploy/ hf-space/
 
-                rsync -av --delete \
-                  --exclude ".git" \
-                  --exclude "__pycache__" \
-                  hf-deploy/ hf-space/
+          # Upload any large files directly to the Hugging Face Space repo (avoid git push rejection)
+          python -m pip install --quiet huggingface-hub
+          python scripts/upload_large_to_hf.py || true
 
-                # Upload any large files directly to the Hugging Face Space repo (avoid git push rejection)
-                python -m pip install --quiet huggingface-hub
-                python scripts/upload_large_to_hf.py || true
+          # Remove large files from the local clone so git push won't be rejected
+          find hf-space -type f -size +10M -print -delete || true
 
-                # Remove large files from the local clone so git push won't be rejected
-                find hf-space -type f -size +10M -print -delete || true
+          cd hf-space
+          git add .
 
-                cd hf-space
-                git add .
+          if git diff --cached --quiet; then
+            echo "No changes to deploy"
+            exit 0
+          fi
 
-                if git diff --cached --quiet; then
-                  echo "No changes to deploy"
-                  exit 0
-                fi
+          git commit -m "Deploy Streamlit Space from GitHub Actions (${GITHUB_SHA::7})"
+          git push
 
-                git commit -m "Deploy Streamlit Space from GitHub Actions (${GITHUB_SHA::7})"
-                git push
-
-            - name: Debug on failure
-              if: failure()
-              run: |
-                echo "=== Deployment debug context ==="
-                echo "event=${GITHUB_EVENT_NAME}"
-                echo "actor=${GITHUB_ACTOR}"
-                echo "ref=${GITHUB_REF}"
-                echo "sha=${GITHUB_SHA}"
-                if [ -n "${HF_SPACE_REPO:-}" ]; then
-                  echo "HF_SPACE_REPO is set"
-                else
-                  echo "HF_SPACE_REPO is missing"
-                fi
-                if [ -n "${HF_TOKEN:-}" ]; then
-                  echo "HF_TOKEN is set"
-                else
-                  echo "HF_TOKEN is missing"
-                fi
-                echo "--- local files (hf_space) ---"
-                find hf_space -maxdepth 3 -type f | sort || true
-                if [ -d "hf-space" ]; then
-                  echo "--- cloned repo status ---"
-                  git -C hf-space status || true
-                else
-                  echo "hf-space clone directory not found"
-                fi
+      - name: Debug on failure
+        if: failure()
+        run: |
+          echo "=== Deployment debug context ==="
+          echo "event=${GITHUB_EVENT_NAME}"
+          echo "actor=${GITHUB_ACTOR}"
+          echo "ref=${GITHUB_REF}"
+          echo "sha=${GITHUB_SHA}"
+          if [ -n "${HF_SPACE_REPO:-}" ]; then
+            echo "HF_SPACE_REPO is set"
+          else
+            echo "HF_SPACE_REPO is missing"
+          fi
+          if [ -n "${HF_TOKEN:-}" ]; then
+            echo "HF_TOKEN is set"
+          else
+            echo "HF_TOKEN is missing"
+          fi
+          echo "--- local files (hf_space) ---"
+          find hf_space -maxdepth 3 -type f | sort || true
+          if [ -d "hf-space" ]; then
+            echo "--- cloned repo status ---"
+            git -C hf-space status || true
+          else
+            echo "hf-space clone directory not found"
+          fi
