@@ -17,7 +17,7 @@ def find_large_files(base: Path, threshold_bytes: int = 10 * 1024 * 1024):
 
 
 def main():
-    repo = os.environ.get("HF_SPACE_REPO_PREVIEW") or os.environ.get("HF_SPACE_REPO")
+    repo = os.environ.get("HF_SPACE_REPO") or os.environ.get("HF_SPACE_REPO_PREVIEW")
     token = os.environ.get("HF_TOKEN")
     if not repo or not token:
         print("HF_SPACE_REPO_PREVIEW or HF_SPACE_REPO and HF_TOKEN must be set in environment", file=sys.stderr)

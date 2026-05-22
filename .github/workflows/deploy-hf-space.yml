@@ -21,7 +21,7 @@ concurrency:
 permissions:
   contents: read
 
-# No-op comment to force a tracked-path push when required.
+# No-op comment to force a tracked-path push when needed.
 
 jobs:
   deploy-preview:
