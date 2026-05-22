@@ -19,6 +19,7 @@ CACHE_DIR = Path(tempfile.gettempdir()) / "ml-m2-runtime" / "pokemon"
 def _load_pipeline():
     candidates = [
         CACHE_DIR / "pokemon_supervised.pkl",
+        ROOT / "hf_space" / "modele_pokemon.mod",
         MODELE_DIR / "modele_pokemon.mod",
         MODELE_DIR / "pokemon_best_model_pipeline.pkl",
         MODELE_DIR / "pokemon_supervised.pkl",
