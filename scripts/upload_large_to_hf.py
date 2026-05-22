@@ -39,9 +39,14 @@ def main():
         if not base.exists():
             continue
         for f in find_large_files(base):
-            # path in repo: keep same relative path as in hf-deploy
-            rel = f.relative_to("hf-deploy")
-            path_in_repo = str(rel).replace("\\", "/")
+            # path in repo: if the file comes from hf-deploy, keep the same
+            # relative path. If it comes from the repository source dirs
+            # (e.g. `hf_space` or `modele`), use its repository-relative path.
+            try:
+                rel = f.relative_to("hf-deploy")
+                path_in_repo = str(rel).replace("\\", "/")
+            except Exception:
+                path_in_repo = str(f).replace("\\", "/")
             print(f"Uploading {f} -> {repo}:{path_in_repo}")
             try:
                 api.upload_file(
