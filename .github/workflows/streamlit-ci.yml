@@ -146,69 +146,69 @@ jobs:
           print('Training outputs validated successfully')
           PY
 
-          - name: Guardrail - metric regression check
-          shell: bash
-          env:
-            POKEMON_MAX_ACCURACY_DROP: "0.03"
-            POKEMON_MAX_F1_DROP: "0.03"
-            SONAR_MAX_SILHOUETTE_DROP: "0.05"
-          run: |
-            python <<'PY'
-            import json
-            import os
-            from pathlib import Path
+      - name: Guardrail - metric regression check
+        shell: bash
+        env:
+          POKEMON_MAX_ACCURACY_DROP: "0.03"
+          POKEMON_MAX_F1_DROP: "0.03"
+          SONAR_MAX_SILHOUETTE_DROP: "0.05"
+        run: |
+          python <<'PY'
+          import json
+          import os
+          from pathlib import Path
 
-            generated = Path('/tmp/ml-m2-artifacts')
-            baseline_dir = Path('modele')
+          generated = Path('/tmp/ml-m2-artifacts')
+          baseline_dir = Path('modele')
 
-            pokemon_new = json.loads((generated / 'pokemon' / 'pokemon_metrics.json').read_text(encoding='utf-8'))
-            sonar_new = json.loads((generated / 'sonar' / 'sonar_metrics.json').read_text(encoding='utf-8'))
+          pokemon_new = json.loads((generated / 'pokemon' / 'pokemon_metrics.json').read_text(encoding='utf-8'))
+          sonar_new = json.loads((generated / 'sonar' / 'sonar_metrics.json').read_text(encoding='utf-8'))
 
-            pokemon_baseline_path = baseline_dir / 'pokemon_metrics.json'
-            sonar_baseline_path = baseline_dir / 'sonar_metrics.json'
+          pokemon_baseline_path = baseline_dir / 'pokemon_metrics.json'
+          sonar_baseline_path = baseline_dir / 'sonar_metrics.json'
 
-            failures = []
+          failures = []
 
-            if pokemon_baseline_path.exists():
-              pokemon_base = json.loads(pokemon_baseline_path.read_text(encoding='utf-8'))
-              new_acc = pokemon_new.get('accuracy')
-              base_acc = pokemon_base.get('accuracy')
-              if isinstance(new_acc, (int, float)) and isinstance(base_acc, (int, float)):
-                max_drop = float(os.environ.get('POKEMON_MAX_ACCURACY_DROP', '0.03'))
-                if new_acc < base_acc - max_drop:
-                  failures.append(
-                    f"Pokemon accuracy regressed: new={new_acc:.4f}, base={base_acc:.4f}, allowed_drop={max_drop:.4f}"
-                  )
+          if pokemon_baseline_path.exists():
+            pokemon_base = json.loads(pokemon_baseline_path.read_text(encoding='utf-8'))
+            new_acc = pokemon_new.get('accuracy')
+            base_acc = pokemon_base.get('accuracy')
+            if isinstance(new_acc, (int, float)) and isinstance(base_acc, (int, float)):
+              max_drop = float(os.environ.get('POKEMON_MAX_ACCURACY_DROP', '0.03'))
+              if new_acc < base_acc - max_drop:
+                failures.append(
+                  f"Pokemon accuracy regressed: new={new_acc:.4f}, base={base_acc:.4f}, allowed_drop={max_drop:.4f}"
+                )
 
-              new_f1 = pokemon_new.get('f1_macro')
-              base_f1 = pokemon_base.get('f1_macro')
-              if isinstance(new_f1, (int, float)) and isinstance(base_f1, (int, float)):
-                max_drop = float(os.environ.get('POKEMON_MAX_F1_DROP', '0.03'))
-                if new_f1 < base_f1 - max_drop:
-                  failures.append(
-                    f"Pokemon f1_macro regressed: new={new_f1:.4f}, base={base_f1:.4f}, allowed_drop={max_drop:.4f}"
-                  )
-            else:
-              print('No baseline pokemon_metrics.json found, skipping Pokemon guardrail')
+            new_f1 = pokemon_new.get('f1_macro')
+            base_f1 = pokemon_base.get('f1_macro')
+            if isinstance(new_f1, (int, float)) and isinstance(base_f1, (int, float)):
+              max_drop = float(os.environ.get('POKEMON_MAX_F1_DROP', '0.03'))
+              if new_f1 < base_f1 - max_drop:
+                failures.append(
+                  f"Pokemon f1_macro regressed: new={new_f1:.4f}, base={base_f1:.4f}, allowed_drop={max_drop:.4f}"
+                )
+          else:
+            print('No baseline pokemon_metrics.json found, skipping Pokemon guardrail')
 
-            if sonar_baseline_path.exists():
-              sonar_base = json.loads(sonar_baseline_path.read_text(encoding='utf-8'))
-              new_sil = sonar_new.get('silhouette_score')
-              base_sil = sonar_base.get('silhouette_score')
-              if isinstance(new_sil, (int, float)) and isinstance(base_sil, (int, float)):
-                max_drop = float(os.environ.get('SONAR_MAX_SILHOUETTE_DROP', '0.05'))
-                if new_sil < base_sil - max_drop:
-                  failures.append(
-                    f"Sonar silhouette_score regressed: new={new_sil:.4f}, base={base_sil:.4f}, allowed_drop={max_drop:.4f}"
-                  )
-            else:
-              print('No baseline sonar_metrics.json found, skipping Sonar guardrail')
+          if sonar_baseline_path.exists():
+            sonar_base = json.loads(sonar_baseline_path.read_text(encoding='utf-8'))
+            new_sil = sonar_new.get('silhouette_score')
+            base_sil = sonar_base.get('silhouette_score')
+            if isinstance(new_sil, (int, float)) and isinstance(base_sil, (int, float)):
+              max_drop = float(os.environ.get('SONAR_MAX_SILHOUETTE_DROP', '0.05'))
+              if new_sil < base_sil - max_drop:
+                failures.append(
+                  f"Sonar silhouette_score regressed: new={new_sil:.4f}, base={base_sil:.4f}, allowed_drop={max_drop:.4f}"
+                )
+          else:
+            print('No baseline sonar_metrics.json found, skipping Sonar guardrail')
 
-            if failures:
-              raise SystemExit('\n'.join(failures))
+          if failures:
+            raise SystemExit('\n'.join(failures))
 
-            print('Metric guardrail check passed')
-            PY
+          print('Metric guardrail check passed')
+          PY
 
       - name: Upload CI metrics artifacts
         uses: actions/upload-artifact@v4
