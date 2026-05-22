@@ -23,7 +23,15 @@ def main():
         print("HF_SPACE_REPO_PREVIEW or HF_SPACE_REPO and HF_TOKEN must be set in environment", file=sys.stderr)
         sys.exit(2)
 
-    base_dirs = [Path("hf-deploy/hf_space"), Path("hf-deploy/modele")]
+    # Look in the deploy bundle and in the original source dirs.
+    # In CI we sometimes strip large files from `hf-deploy` before pushing,
+    # so also check the repository source paths so uploads still succeed.
+    base_dirs = [
+        Path("hf-deploy/hf_space"),
+        Path("hf-deploy/modele"),
+        Path("hf_space"),
+        Path("modele"),
+    ]
     api = HfApi()
     uploaded = []
 
