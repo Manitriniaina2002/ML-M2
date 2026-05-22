@@ -1,28 +1,44 @@
 name: sync-hf-space-preview-to-main
 
 on:
-  workflow_run:
-    workflows: ["deploy-hf-space-preview"]
-    types: [completed]
-    branches: ["preview/**"]
   workflow_dispatch:
     inputs:
       source_branch:
         description: Preview branch label to record in the target repo
-        required: false
+        required: true
         default: preview/hf-space-test
+      source_commit:
+        description: Source commit SHA from preview run (optional)
+        required: false
+        default: ""
+      approve_promotion:
+        description: Confirm promotion from preview to main
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+concurrency:
+  group: sync-hf-space-preview-to-main
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   sync-preview-to-main:
-    if: github.actor != 'dependabot[bot]' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.actor != 'dependabot[bot]' && github.event_name == 'workflow_dispatch' && inputs.approve_promotion == 'yes'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
       HF_SPACE_REPO_PREVIEW: ${{ vars.HF_SPACE_REPO_PREVIEW }}
-      SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch || inputs.source_branch }}
-      SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+      SOURCE_BRANCH: ${{ inputs.source_branch }}
+      SOURCE_COMMIT: ${{ inputs.source_commit || github.sha }}
 
     steps:
       - name: Validate required config
@@ -39,12 +55,6 @@ jobs:
             echo "Missing variable HF_SPACE_REPO_PREVIEW (example: your-username/your-preview-space)"
             exit 1
           fi
-
-      - name: Install git-lfs
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git-lfs
-          git lfs install
 
       - name: Sync preview repo into main repo
         run: |
@@ -64,8 +74,6 @@ jobs:
             "${HF_SPACE_REPO_PREVIEW}" "${SOURCE_BRANCH}" "${SOURCE_COMMIT}" > hf-space-main/PROMOTED_FROM_PREVIEW.txt
 
           cd hf-space-main
-          git lfs track "modele/*.mod"
-          git add .gitattributes
           git add .
 
           if git diff --cached --quiet; then

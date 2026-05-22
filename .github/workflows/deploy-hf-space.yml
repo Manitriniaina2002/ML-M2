@@ -14,10 +14,18 @@ on:
       - ".github/workflows/deploy-hf-space.yml"
   workflow_dispatch:
 
+concurrency:
+  group: deploy-hf-space-main-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   deploy:
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
