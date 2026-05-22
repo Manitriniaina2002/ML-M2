@@ -70,7 +70,7 @@ jobs:
             echo "pages/ directory not found; skipping pages sync"
           fi
           rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
-          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.pkl" --exclude "*.png" modele/ hf-deploy/modele/; fi
+          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.png" modele/ hf-deploy/modele/; fi
           if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
 
           # Remove any files larger than 10MB from the deployment bundle (Hugging Face rejects >10MB files)

@@ -90,7 +90,7 @@ jobs:
             echo "pages/ directory not found; skipping pages sync"
           fi
           rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
-          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.pkl" --exclude "*.png" modele/ hf-deploy/modele/; fi
+          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.png" modele/ hf-deploy/modele/; fi
           if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
 
           # Remove any files larger than 10MB from the deployment bundle
@@ -112,15 +112,15 @@ jobs:
 
           printf "branch=%s\ncommit=%s\n" "${{ steps.branch.outputs.name }}" "${GITHUB_SHA}" > hf-space-preview/PREVIEW_SOURCE.txt
 
-          cd hf-space-preview
-          git add .
-
           # Upload large files directly to the Hugging Face preview repo if any
           python -m pip install --quiet huggingface-hub
           python scripts/upload_large_to_hf.py || true
 
           # Remove any local large files so git push won't be rejected
           find hf-space-preview -type f -size +10M -print -delete || true
+
+          cd hf-space-preview
+          git add .
 
           if git diff --cached --quiet; then
             echo "No changes to deploy"
