@@ -1,13 +1,17 @@
 from pathlib import Path
 import tempfile
+import sys
 import joblib
 import numpy as np
 import streamlit as st
 import pandas as pd
+ROOT = Path(__file__).resolve().parents[1]
+# Ensure repository root is on sys.path so top-level modules (e.g. `scripts`) can be imported
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from hf_space import ui
 from scripts.train_pokemon_supervised import train as train_pokemon_supervised
-
-ROOT = Path(__file__).resolve().parents[1]
 MODELE_DIR = ROOT / "modele"
 CACHE_DIR = Path(tempfile.gettempdir()) / "ml-m2-runtime" / "pokemon"
 
