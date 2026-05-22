@@ -11,7 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from hf_space import ui
-from scripts.train_pokemon_supervised import train as train_pokemon_supervised
+from hf_space.pokemon_training import train as train_pokemon_supervised
 MODELE_DIR = ROOT / "modele"
 CACHE_DIR = Path(tempfile.gettempdir()) / "ml-m2-runtime" / "pokemon"
 

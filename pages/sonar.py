@@ -4,7 +4,7 @@ import streamlit as st
 import pandas as pd
 import joblib
 from hf_space import ui
-from scripts.train_sonar_unsupervised import train as train_sonar_unsupervised
+from hf_space.sonar_training import train as train_sonar_unsupervised
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELE_DIR = ROOT / "modele"
