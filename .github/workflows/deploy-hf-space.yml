@@ -21,6 +21,8 @@ concurrency:
 permissions:
   contents: read
 
+# No-op comment to force a tracked-path push when needed.
+
 jobs:
   deploy-preview:
     if: github.actor != 'dependabot[bot]'
