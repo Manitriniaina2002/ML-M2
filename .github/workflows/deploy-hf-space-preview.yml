@@ -57,12 +57,6 @@ jobs:
             echo "name=${{ github.ref_name }}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Install git-lfs
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git-lfs
-          git lfs install
-
       - name: Deploy preview to Hugging Face Space
         run: |
           set -euo pipefail
@@ -88,7 +82,7 @@ jobs:
             echo "pages/ directory not found; skipping pages sync"
           fi
           rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
-          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" modele/ hf-deploy/modele/; fi
+          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.pkl" --exclude "*.png" modele/ hf-deploy/modele/; fi
           if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
 
           # Remove any files larger than 10MB from the deployment bundle

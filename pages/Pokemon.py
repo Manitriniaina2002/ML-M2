@@ -1,16 +1,20 @@
 from pathlib import Path
+import tempfile
 import joblib
 import numpy as np
 import streamlit as st
 import pandas as pd
 from hf_space import ui
+from scripts.train_pokemon_supervised import train as train_pokemon_supervised
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELE_DIR = ROOT / "modele"
+CACHE_DIR = Path(tempfile.gettempdir()) / "ml-m2-runtime" / "pokemon"
 
 
 def _load_pipeline():
     candidates = [
+        CACHE_DIR / "pokemon_supervised.pkl",
         MODELE_DIR / "pokemon_best_model_pipeline.pkl",
         MODELE_DIR / "pokemon_supervised.pkl",
     ]
@@ -20,6 +24,24 @@ def _load_pipeline():
                 return joblib.load(c), str(c)
             except Exception:
                 continue
+    try:
+        train_pokemon_supervised(
+            data_dir=ROOT / "data" / "Pokedex",
+            output_dir=CACHE_DIR,
+            target_col="TYPE_1",
+            test_size=0.2,
+            random_state=42,
+        )
+    except Exception:
+        return None, None
+
+    cache_model = CACHE_DIR / "pokemon_supervised.pkl"
+    if cache_model.exists():
+        try:
+            return joblib.load(cache_model), str(cache_model)
+        except Exception:
+            return None, None
+
     return None, None
 
 
@@ -44,14 +66,26 @@ def _predict_proba_with_model(model_obj, X: pd.DataFrame):
 
 
 def _load_feature_names():
-    p = MODELE_DIR / "pokemon_feature_names.json"
-    if p.exists():
-        try:
-            import json
+    candidates = [CACHE_DIR / "pokemon_feature_names.json", MODELE_DIR / "pokemon_feature_names.json"]
+    for p in candidates:
+        if p.exists():
+            try:
+                import json
 
-            return json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            return None
+                return json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+    return None
+
+
+def _load_label_encoder():
+    candidates = [CACHE_DIR / "pokemon_label_encoder.pkl", MODELE_DIR / "pokemon_label_encoder.pkl"]
+    for p in candidates:
+        if p.exists():
+            try:
+                return joblib.load(p)
+            except Exception:
+                continue
     return None
 
 
@@ -68,7 +102,8 @@ def main():
 
     ui.page_card_start()
 
-    pipe, path = _load_pipeline()
+    with st.spinner("Chargement du modèle Pokémon..."):
+        pipe, path = _load_pipeline()
     status_text = "<i class='fas fa-check-circle'></i> Modèle chargé" if pipe is not None else "<i class='fas fa-circle-exclamation'></i> Modèle absent"
     st.markdown(f"<div class='inline-flex rounded-full bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700 ring-1 ring-sky-100'>{status_text}</div>", unsafe_allow_html=True)
 
@@ -76,15 +111,12 @@ def main():
         st.warning("Aucun pipeline supervisé trouvé. Exécutez les scripts d'entraînement.")
 
     feature_names = _load_feature_names()
-    le = None
-    try:
-        le = joblib.load(MODELE_DIR / "pokemon_label_encoder.pkl")
-    except Exception:
-        le = None
+    le = _load_label_encoder()
 
     # Confusion matrix section
-    cm_path = MODELE_DIR / "pokemon_confusion_matrix.png"
-    if cm_path.exists():
+    cm_candidates = [CACHE_DIR / "pokemon_confusion_matrix.png", MODELE_DIR / "pokemon_confusion_matrix.png"]
+    cm_path = next((path for path in cm_candidates if path.exists()), None)
+    if cm_path is not None:
         st.markdown("<div style='margin: 24px 0; border-top: 1px solid #e2e8f0;'></div>", unsafe_allow_html=True)
         with st.expander("<i class='fas fa-table'></i> Visualiser la matrice de confusion", expanded=False):
             col1, col2 = st.columns([2, 1])

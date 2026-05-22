@@ -1,14 +1,26 @@
 from pathlib import Path
+import tempfile
 import streamlit as st
 import pandas as pd
 import joblib
 from hf_space import ui
+from scripts.train_sonar_unsupervised import train as train_sonar_unsupervised
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELE_DIR = ROOT / "modele"
+CACHE_DIR = Path(tempfile.gettempdir()) / "ml-m2-runtime" / "sonar"
 
 
 def _load_sonar_models():
+    k = CACHE_DIR / "sonar_kmeans.pkl"
+    p = CACHE_DIR / "sonar_pca.pkl"
+    s = CACHE_DIR / "sonar_scaler.pkl"
+    if k.exists() and p.exists() and s.exists():
+        try:
+            return joblib.load(k), joblib.load(p), joblib.load(s)
+        except Exception:
+            pass
+
     k = MODELE_DIR / "sonar_kmeans.pkl"
     p = MODELE_DIR / "sonar_pca.pkl"
     s = MODELE_DIR / "sonar_scaler.pkl"
@@ -16,8 +28,29 @@ def _load_sonar_models():
         try:
             return joblib.load(k), joblib.load(p), joblib.load(s)
         except Exception:
-            return None, None, None
-    return None, None, None
+            pass
+
+    try:
+        train_sonar_unsupervised(
+            data_dir=ROOT / "data",
+            output_dir=CACHE_DIR,
+            n_clusters=2,
+            random_state=42,
+            auto_k=False,
+            k_min=2,
+            k_max=6,
+        )
+    except Exception:
+        return None, None, None
+
+    try:
+        return (
+            joblib.load(CACHE_DIR / "sonar_kmeans.pkl"),
+            joblib.load(CACHE_DIR / "sonar_pca.pkl"),
+            joblib.load(CACHE_DIR / "sonar_scaler.pkl"),
+        )
+    except Exception:
+        return None, None, None
 
 
 def main():
@@ -33,7 +66,8 @@ def main():
 
     ui.page_card_start()
 
-    kmeans, pca, scaler = _load_sonar_models()
+    with st.spinner("Chargement du modèle Sonar..."):
+        kmeans, pca, scaler = _load_sonar_models()
     status_text = "<i class='fas fa-check-circle'></i> Modèles chargés" if kmeans is not None else "<i class='fas fa-circle-exclamation'></i> Modèles absents"
     st.markdown(f"<div class='inline-flex rounded-full bg-violet-50 px-3 py-1 text-sm font-medium text-violet-700 ring-1 ring-violet-100'>{status_text}</div>", unsafe_allow_html=True)
 
@@ -41,8 +75,9 @@ def main():
         st.warning("Modèles Sonar introuvables. Exécutez `scripts/train_sonar_unsupervised.py`.")
 
     # PCA visualization section
-    pca_plot = MODELE_DIR / "sonar_pca_clusters.png"
-    if pca_plot.exists():
+    pca_candidates = [CACHE_DIR / "sonar_pca_clusters.png", MODELE_DIR / "sonar_pca_clusters.png"]
+    pca_plot = next((path for path in pca_candidates if path.exists()), None)
+    if pca_plot is not None:
         st.markdown("<div style='margin: 24px 0; border-top: 1px solid #e2e8f0;'></div>", unsafe_allow_html=True)
         with st.expander("<i class='fas fa-chart-area'></i> Voir la visualisation PCA", expanded=False):
             col1, col2 = st.columns([2, 1])
