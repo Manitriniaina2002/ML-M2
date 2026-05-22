@@ -65,45 +65,48 @@ jobs:
             echo "name=${{ github.ref_name }}" >> $GITHUB_OUTPUT
           fi
 
-      - name: Deploy preview to Hugging Face Space
+      - name: Build deploy bundle
+        run: |
+          set -euo pipefail
+
+          rm -rf hf-deploy
+          mkdir -p hf-deploy/pages hf-deploy/hf_space
+
+          cp app.py hf-deploy/app.py
+          cp requirements.txt hf-deploy/requirements.txt
+          [ -f runtime.txt ] && cp runtime.txt hf-deploy/runtime.txt
+          [ -f hf_space/README.md ] && cp hf_space/README.md hf-deploy/README.md
+
+          if [ -d "pages" ]; then
+            rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
+          fi
+
+          rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
+
+          if [ -d "modele" ]; then
+            rsync -av --delete --exclude "*.csv" --exclude "*.png" modele/ hf-deploy/modele/
+          fi
+
+          if [ -d "assets" ]; then
+            rsync -av --delete assets/ hf-deploy/assets/
+          fi
+
+      - name: Upload large files (>10 MB) via HF API
+        run: |
+          python -m pip install --quiet huggingface-hub
+          HF_SPACE_REPO="${HF_SPACE_REPO_PREVIEW}" python scripts/upload_large_to_hf.py || true
+
+      - name: Remove large files from git bundle
+        run: |
+          find hf-deploy -type f -size +10M -print -delete || true
+
+      - name: Push to preview Space
         run: |
           set -euo pipefail
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
 
           git clone "https://oauth2:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO_PREVIEW}" hf-space-preview
-
-          rm -rf hf-deploy
-          mkdir -p hf-deploy/pages
-          mkdir -p hf-deploy/hf_space
-
-          cp app.py hf-deploy/app.py
-          cp requirements.txt hf-deploy/requirements.txt
-          if [ -f runtime.txt ]; then cp runtime.txt hf-deploy/runtime.txt; fi
-          if [ -f hf_space/README.md ]; then
-            cp hf_space/README.md hf-deploy/README.md
-          fi
-
-          if [ -d "pages" ]; then
-            rsync -av --delete --exclude "__pycache__" pages/ hf-deploy/pages/
-          else
-            echo "pages/ directory not found; skipping pages sync"
-          fi
-          rsync -av --delete --exclude "__pycache__" hf_space/ hf-deploy/hf_space/
-          if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" --exclude "*.png" modele/ hf-deploy/modele/; fi
-          if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
-
-          # Remove any files larger than 10MB from the deployment bundle
-          if [ -d "hf-deploy/modele" ]; then
-            echo "Listing files >10MB in hf-deploy/modele (these will be removed before push):"
-            find hf-deploy/modele -type f -size +10M -print || true
-            find hf-deploy/modele -type f -size +10M -exec rm -f {} \; || true
-          fi
-          if [ -d "hf-deploy/hf_space" ]; then
-            echo "Listing files >10MB in hf-deploy/hf_space (these will be removed before push):"
-            find hf-deploy/hf_space -type f -size +10M -print || true
-            find hf-deploy/hf_space -type f -size +10M -exec rm -f {} \; || true
-          fi
 
           rsync -av --delete \
             --exclude ".git" \
@@ -112,48 +115,25 @@ jobs:
 
           printf "branch=%s\ncommit=%s\n" "${{ steps.branch.outputs.name }}" "${GITHUB_SHA}" > hf-space-preview/PREVIEW_SOURCE.txt
 
-          # Upload large files directly to the Hugging Face preview repo if any
-          python -m pip install --quiet huggingface-hub
-          python scripts/upload_large_to_hf.py || true
-
-          # Remove any local large files so git push won't be rejected
-          find hf-space-preview -type f -size +10M -print -delete || true
-
           cd hf-space-preview
           git add .
-
           if git diff --cached --quiet; then
             echo "No changes to deploy"
             exit 0
           fi
-
-          git commit -m "Deploy preview from branch ${{ steps.branch.outputs.name }} (${GITHUB_SHA::7})"
+          git commit -m "Branch preview from ${{ steps.branch.outputs.name }} (${GITHUB_SHA::7})"
           git push
 
       - name: Debug on failure
         if: failure()
         run: |
-          echo "=== Preview deployment debug context ==="
+          echo "=== Preview deployment debug ==="
           echo "event=${GITHUB_EVENT_NAME}"
           echo "actor=${GITHUB_ACTOR}"
           echo "ref=${GITHUB_REF}"
           echo "sha=${GITHUB_SHA}"
           echo "branch=${{ steps.branch.outputs.name }}"
-          if [ -n "${HF_SPACE_REPO_PREVIEW:-}" ]; then
-            echo "HF_SPACE_REPO_PREVIEW is set"
-          else
-            echo "HF_SPACE_REPO_PREVIEW is missing"
-          fi
-          if [ -n "${HF_TOKEN:-}" ]; then
-            echo "HF_TOKEN is set"
-          else
-            echo "HF_TOKEN is missing"
-          fi
-          echo "--- local files (hf_space) ---"
+          [ -n "${HF_SPACE_REPO_PREVIEW:-}" ] && echo "HF_SPACE_REPO_PREVIEW is set" || echo "HF_SPACE_REPO_PREVIEW missing"
+          [ -n "${HF_TOKEN:-}" ] && echo "HF_TOKEN is set" || echo "HF_TOKEN missing"
           find hf_space -maxdepth 3 -type f | sort || true
-          if [ -d "hf-space-preview" ]; then
-            echo "--- cloned preview repo status ---"
-            git -C hf-space-preview status || true
-          else
-            echo "hf-space-preview clone directory not found"
-          fi
+          [ -d "hf-space-preview" ] && git -C hf-space-preview status || echo "hf-space-preview clone not found"
