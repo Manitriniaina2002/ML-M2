@@ -91,6 +91,13 @@ jobs:
                   --exclude "__pycache__" \
                   hf-deploy/ hf-space/
 
+                # Upload any large files directly to the Hugging Face Space repo (avoid git push rejection)
+                python -m pip install --quiet huggingface-hub
+                python scripts/upload_large_to_hf.py || true
+
+                # Remove large files from the local clone so git push won't be rejected
+                find hf-space -type f -size +10M -print -delete || true
+
                 cd hf-space
                 git add .
 

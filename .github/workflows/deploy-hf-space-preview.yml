@@ -115,6 +115,13 @@ jobs:
           cd hf-space-preview
           git add .
 
+          # Upload large files directly to the Hugging Face preview repo if any
+          python -m pip install --quiet huggingface-hub
+          python scripts/upload_large_to_hf.py || true
+
+          # Remove any local large files so git push won't be rejected
+          find hf-space-preview -type f -size +10M -print -delete || true
+
           if git diff --cached --quiet; then
             echo "No changes to deploy"
             exit 0
