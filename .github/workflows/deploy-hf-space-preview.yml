@@ -99,6 +99,11 @@ jobs:
             find hf-deploy/modele -type f -size +10M -print || true
             find hf-deploy/modele -type f -size +10M -exec rm -f {} \; || true
           fi
+          if [ -d "hf-deploy/hf_space" ]; then
+            echo "Listing files >10MB in hf-deploy/hf_space (these will be removed before push):"
+            find hf-deploy/hf_space -type f -size +10M -print || true
+            find hf-deploy/hf_space -type f -size +10M -exec rm -f {} \; || true
+          fi
 
           rsync -av --delete \
             --exclude ".git" \
