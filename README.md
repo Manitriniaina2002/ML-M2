@@ -152,6 +152,46 @@ pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
 
+### Régénérer le modèle (local)
+
+Pour recréer le modèle `modele/modele_pokemon.mod` depuis les données et le rendre utilisable par l'API/Streamlit:
+
+```bash
+# activer votre environnement Python
+source .venv/bin/activate   # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+# Entraîner le modèle de régression (génère modele/modele_pokemon.mod)
+python scripts/train_pokemon_regressor.py --data-dir data/Pokedex --output-dir modele --random-state 42
+
+# Convertir en pipeline sklearn (scaler + model) lisible par l'API
+python scripts/make_pipeline.py
+```
+
+### Commandes de démarrage (local)
+
+- Démarrer l'API FastAPI :
+
+```bash
+uvicorn main:app --reload
+```
+
+- Démarrer l'interface Streamlit :
+
+```bash
+streamlit run streamlit_app.py
+```
+
+### Déploiement sur Hugging Face Spaces
+
+Un workflow GitHub Actions `.github/workflows/deploy-hf-space.yml` est fourni pour synchroniser le contenu du dossier `hf_space/` vers votre Space. Avant d'exécuter :
+
+- Ajouter `HF_TOKEN` (secret) avec un token Hugging Face ayant droit `write` sur le Space
+- Définir la variable de repo `HF_SPACE_REPO` sur `username/space-name`
+
+Pousser sur `main` ou déclencher manuellement le workflow pour déployer (le workflow copie `hf_space/`, `app.py`, `requirements.txt` et le répertoire `modele/` vers le Space cloné). 
+
+
 ### Pipeline GitHub Actions (Streamlit)
 Le workflow CI est disponible dans `.github/workflows/streamlit-ci.yml`.
 
