@@ -91,6 +91,13 @@ jobs:
           if [ -d "modele" ]; then rsync -av --delete --exclude "*.csv" modele/ hf-deploy/modele/; fi
           if [ -d "assets" ]; then rsync -av --delete assets/ hf-deploy/assets/; fi
 
+          # Remove any files larger than 10MB from the deployment bundle
+          if [ -d "hf-deploy/modele" ]; then
+            echo "Listing files >10MB in hf-deploy/modele (these will be removed before push):"
+            find hf-deploy/modele -type f -size +10M -print || true
+            find hf-deploy/modele -type f -size +10M -exec rm -f {} \; || true
+          fi
+
           rsync -av --delete \
             --exclude ".git" \
             --exclude "__pycache__" \
