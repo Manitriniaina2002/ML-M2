@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+import streamlit as st
+
+import ml_m2.infrastructure.hf_artifacts
+from ml_m2.presentation.streamlit.components import render_navigation
+from ml_m2.presentation.streamlit.pages import (
+    render_info_tab,
+    render_landing_page,
+    render_pokemon_tab,
+    render_sonar_tab,
+)
+from ml_m2.presentation.streamlit.styles import apply_styles
+
+
+st.set_page_config(
+    page_title="ML-M2 Platform",
+    page_icon="\u25a3",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+@st.cache_resource(show_spinner="Loading models from Hugging Face...")
+def _load_production_models() -> None:
+    ml_m2.infrastructure.hf_artifacts.ensure_artifacts_from_hub()
+
+
+
+def main() -> None:
+    _load_production_models()
+    apply_styles()
+
+    page = render_navigation()
+
+    if page == "Accueil":
+        render_landing_page()
+    elif page == "Pokemon":
+        render_pokemon_tab()
+    elif page == "Sonar":
+        render_sonar_tab()
+    elif page == "Documentation":
+        render_info_tab()

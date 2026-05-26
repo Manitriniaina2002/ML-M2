@@ -12,7 +12,7 @@ python_version: "3.12"
 
 # ML-M2 - Machine Learning Platform
 
-Production-grade ML platform with professional dashboard interface and complete MLOps workflow.
+Production-grade ML platform with professional dashboard interface, clean layered architecture, and complete MLOps workflow.
 
 **Features:**
 - **Pokémon Win Rate Prediction** : Supervised regression (Gradient Boosting, R² = 0.9499)
@@ -35,10 +35,13 @@ ML-M2/
 │  ├─ CODEOWNERS
 │  └─ pull_request_template.md
 ├─ src/ml_m2/                       # Package source
+│  ├─ domain/                       # Domain entities
+│  ├─ application/                  # Use cases and orchestration
+│  ├─ infrastructure/               # Artifact access and external services
+│  ├─ presentation/streamlit/       # Streamlit UI, styles, and pages
 │  ├─ paths.py                      # Path configuration
 │  ├─ pokemon.py                    # Pokemon pipeline (7 features → win rate)
 │  ├─ sonar.py                      # Sonar pipeline (60 features → cluster)
-│  ├─ web.py                        # Web interface helpers
 │  └─ smoke.py                      # Validation tests
 ├─ scripts/
 │  ├─ _bootstrap.py                 # Import path setup
@@ -113,10 +116,20 @@ streamlit run app.py
 - **Documentation** : Technical details and usage instructions
 
 **Design:**
-- Professional purple gradient theme
+- Professional navy accent theme based on `#051937`
 - No emojis, professional typography
-- Smooth animations and transitions
+- Reusable dashboard components and layered Streamlit pages
 - Responsive layout
+
+## Clean Architecture
+
+The project is organized to keep the business logic independent from the UI:
+
+- `src/ml_m2/domain/` contains shared entities such as artifact summaries.
+- `src/ml_m2/application/` exposes prediction and dashboard use cases.
+- `src/ml_m2/infrastructure/` handles artifact loading and Hugging Face downloads.
+- `src/ml_m2/presentation/streamlit/` contains the Streamlit pages, components, styles, and app entrypoint.
+- `app.py` stays as the thin startup script.
 
 ## Machine Learning Models
 
