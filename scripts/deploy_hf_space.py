@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from huggingface_hub import HfApi
+from huggingface_hub.utils import HfHubHTTPError
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
@@ -67,11 +68,29 @@ def main() -> None:
         raise RuntimeError(f"Missing environment variable: {args.token_env}")
 
     api = HfApi(token=token)
-    api.create_repo(
+    space_exists = False
+    try:
+        api.space_info(repo_id=args.space_repo)
+        space_exists = True
+    except HfHubHTTPError:
+        pass
+
+    if not space_exists:
+        try:
+            api.create_repo(repo_id=args.space_repo, repo_type="space", exist_ok=True)
+        except HfHubHTTPError as error:
+            raise RuntimeError(
+                f"Could not create Space {args.space_repo}. "
+                "If a model repo already uses this id, create the Space manually on "
+                "https://huggingface.co/new (Streamlit SDK) or use a dedicated Space name."
+            ) from error
+
+    api.upload_file(
+        path_or_fileobj=SPACE_README.encode("utf-8"),
+        path_in_repo="README.md",
         repo_id=args.space_repo,
         repo_type="space",
-        space_sdk="streamlit",
-        exist_ok=True,
+        commit_message="Configure Streamlit Space README",
     )
 
     upload_ignore = [*UPLOAD_IGNORE, "README.md"]
@@ -82,13 +101,6 @@ def main() -> None:
         repo_type="space",
         ignore_patterns=upload_ignore,
         commit_message="Deploy Streamlit dashboard",
-    )
-    api.upload_file(
-        path_or_fileobj=SPACE_README.encode("utf-8"),
-        path_in_repo="README.md",
-        repo_id=args.space_repo,
-        repo_type="space",
-        commit_message="Update Space README",
     )
 
     api.add_space_variable(
