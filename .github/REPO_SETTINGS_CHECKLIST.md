@@ -67,6 +67,8 @@ Open: **Settings -> Secrets and variables -> Actions**
 - Value format: `username/space-name` (Hugging Face **Space** for Streamlit)
 - Example: `Manitriniaina2002/ML-M2`
 - May share the same `username/repo` id as the prod **model** repo; HF treats `spaces/...` and model repos separately.
+- Do **not** create a Space named `ML-M2-preview`; preview artifacts belong in the **model** repo `Manitriniaina2002/ML-M2-preview`.
+- Remove unused GitHub variable `HF_SPACE_REPO_PREVIEW` if present (not used by workflows).
 
 ## 4) Actions Permissions
 

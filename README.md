@@ -4,7 +4,7 @@ emoji: 📊
 colorFrom: purple
 colorTo: blue
 sdk: streamlit
-sdk_version: "1.32.0"
+sdk_version: "1.41.0"
 app_file: app.py
 pinned: false
 python_version: "3.12"
@@ -181,6 +181,16 @@ The Streamlit app runs on a [Hugging Face Space](https://huggingface.co/docs/hub
 3. Space secrets (optional): `HF_TOKEN` if preview models are private.
 
 Space URL: `https://huggingface.co/spaces/Manitriniaina2002/ML-M2`
+
+**Important:** `ML-M2-preview` is a **Model** repository (weights), not a Space. Do not open it under the Spaces tab.
+
+| What | URL |
+|------|-----|
+| Streamlit app (Space) | https://huggingface.co/spaces/Manitriniaina2002/ML-M2 |
+| Preview models (Model) | https://huggingface.co/Manitriniaina2002/ML-M2-preview |
+| Production models (Model) | https://huggingface.co/Manitriniaina2002/ML-M2 |
+
+If you see an empty Space named `ML-M2-preview`, delete it under **Settings → Delete this Space** (it was created by mistake and is not used by CI).
 
 ## CI/CD Workflows
 
