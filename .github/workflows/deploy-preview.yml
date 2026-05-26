@@ -1,9 +1,8 @@
 name: deploy-preview-models
 
 on:
-  pull_request:
   push:
-    branches-ignore: ["main", "master"]
+    branches: ["develop", "staging"]
   workflow_dispatch:
 
 concurrency:

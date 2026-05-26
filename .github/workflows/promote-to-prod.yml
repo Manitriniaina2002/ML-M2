@@ -53,3 +53,8 @@ jobs:
           python scripts/promote_hf_models.py \
             --source-repo "${HF_MODEL_REPO_PREVIEW}" \
             --target-repo "${HF_MODEL_REPO_PROD}"
+
+      - name: Smoke test promoted prod artifacts
+        run: |
+          python scripts/download_models_from_hf.py --repo-id "${HF_MODEL_REPO_PROD}"
+          python scripts/smoke_test_artifacts.py

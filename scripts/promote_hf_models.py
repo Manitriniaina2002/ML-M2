@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub.utils import EntryNotFoundError
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,23 +24,29 @@ def main() -> None:
     api = HfApi(token=token)
     api.create_repo(repo_id=args.target_repo, repo_type="model", exist_ok=True)
 
-    files_to_promote = [
+    model_files = [
         "models/pokemon_supervised.joblib",
         "models/pokemon_metrics.json",
         "models/sonar_unsupervised_pipeline.joblib",
         "models/sonar_metrics.json",
-        "README.md",
     ]
+    optional_files = ["README.md"]
 
     with TemporaryDirectory() as tmp_dir:
         tmp = Path(tmp_dir)
-        for path_in_repo in files_to_promote:
-            downloaded = hf_hub_download(
-                repo_id=args.source_repo,
-                filename=path_in_repo,
-                repo_type="model",
-                token=token,
-            )
+        for path_in_repo in model_files + optional_files:
+            try:
+                downloaded = hf_hub_download(
+                    repo_id=args.source_repo,
+                    filename=path_in_repo,
+                    repo_type="model",
+                    token=token,
+                )
+            except EntryNotFoundError:
+                if path_in_repo in optional_files:
+                    print(f"Skipping optional file missing from preview: {path_in_repo}")
+                    continue
+                raise
             local_path = tmp / Path(path_in_repo).name
             local_path.write_bytes(Path(downloaded).read_bytes())
             api.upload_file(

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "ml-m2"
 version = "0.1.0"
 description = "ML-M2 Pokemon and Sonar ML pipelines"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
