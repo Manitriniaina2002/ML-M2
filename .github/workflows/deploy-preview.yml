@@ -1,0 +1,57 @@
+name: deploy-preview-models
+
+on:
+  pull_request:
+  push:
+    branches-ignore: ["main", "master"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  train-and-upload-preview:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_MODEL_REPO_PREVIEW: ${{ vars.HF_MODEL_REPO_PREVIEW }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required config
+        run: |
+          if [ -z "${HF_TOKEN}" ]; then
+            echo "Missing secret HF_TOKEN"
+            exit 1
+          fi
+          if [ -z "${HF_MODEL_REPO_PREVIEW}" ]; then
+            echo "Missing variable HF_MODEL_REPO_PREVIEW"
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Train models
+        run: |
+          python scripts/train_pokemon_supervised.py
+          python scripts/train_sonar_unsupervised.py
+
+      - name: Run smoke tests
+        run: python scripts/smoke_test_artifacts.py
+
+      - name: Upload preview artifacts to HF
+        run: python scripts/upload_models_to_hf.py --repo-id "${HF_MODEL_REPO_PREVIEW}"

@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv/
+venv/
+
+# Generated artifacts
+artifacts/*.joblib
+artifacts/*.json
+
+# Legacy generated model artifacts
+modele/*.joblib
+modele/*.mod
+modele/*.pkl
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*.log
