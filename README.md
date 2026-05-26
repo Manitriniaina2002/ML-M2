@@ -14,6 +14,30 @@ python_version: "3.12"
 
 Production-grade ML platform with professional dashboard interface, clean layered architecture, and complete MLOps workflow.
 
+## Fiche Descriptive
+
+| Champ | Description |
+|------|-------------|
+| Nom du projet | ML-M2 |
+| Type | Plateforme Machine Learning avec interface Streamlit |
+| Objectif | Fournir deux cas d'usage ML en production: prediction Pokemon et clustering Sonar |
+| Langage principal | Python |
+| Interface | Streamlit |
+| Architecture | Clean architecture avec couches domain, application, infrastructure et presentation |
+| Stockage des artefacts | Dossier local `artifacts/` |
+| Deploiement | Hugging Face Space + model repos |
+
+### Fiche du pipeline
+
+| Etape | Description |
+|------|-------------|
+| 1. Preparation des donnees | Chargement des datasets Pokemon et Sonar depuis `data/` |
+| 2. Entrainement | Lancement des scripts `train_pokemon_supervised.py` et `train_sonar_unsupervised.py` |
+| 3. Evaluation | Calcul des metriques principales: R^2 pour Pokemon, silhouette pour Sonar |
+| 4. Sauvegarde | Export des modeles et metriques dans `artifacts/` |
+| 5. Smoke test | Verification rapide via `scripts/smoke_test_artifacts.py` |
+| 6. Publication | Upload des artefacts vers Hugging Face puis deploiement du Space Streamlit |
+
 **Features:**
 - **Pokémon Win Rate Prediction** : Supervised regression (Gradient Boosting, R² = 0.9499)
 - **Sonar Signal Clustering** : Unsupervised learning (PCA + KMeans, silhouette = 0.236)
