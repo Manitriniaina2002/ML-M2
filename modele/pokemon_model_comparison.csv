@@ -1,3 +1,0 @@
-model,best_cv_f1_macro,best_params
-extra_trees,0.1605469535044365,"{""n_estimators"": 800, ""min_samples_split"": 4, ""min_samples_leaf"": 3, ""max_features"": ""log2"", ""max_depth"": null}"
-random_forest,0.1576722042250528,"{""n_estimators"": 300, ""min_samples_split"": 12, ""min_samples_leaf"": 2, ""max_features"": ""log2"", ""max_depth"": 32}"
