@@ -14,3 +14,5 @@ requests>=2.28.0
 prometheus-client>=0.14.0
 python-multipart>=0.0.5
 streamlit>=1.35.0
+huggingface_hub
+tabpfn

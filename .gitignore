@@ -1,5 +1,12 @@
 __pycache__/
-*.py[cod]
+*.pyc
+*.pyo
+*.pyd
 .env
 .venv/
 venv/
+
+# Generated model artifacts
+modele/*.joblib
+modele/*.mod
+modele/*.pkl
