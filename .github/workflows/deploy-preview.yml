@@ -26,14 +26,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate required config
+        env:
+          HF_MODEL_REPO_PREVIEW_DEFAULT: Manitriniaina2002/ML-M2-preview
         run: |
           if [ -z "${HF_TOKEN}" ]; then
             echo "Missing secret HF_TOKEN"
             exit 1
           fi
           if [ -z "${HF_MODEL_REPO_PREVIEW}" ]; then
-            echo "Missing variable HF_MODEL_REPO_PREVIEW"
-            exit 1
+            echo "HF_MODEL_REPO_PREVIEW not set; using default ${HF_MODEL_REPO_PREVIEW_DEFAULT}"
+            echo "HF_MODEL_REPO_PREVIEW=${HF_MODEL_REPO_PREVIEW_DEFAULT}" >> "${GITHUB_ENV}"
           fi
 
       - name: Set up Python

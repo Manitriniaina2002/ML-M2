@@ -60,8 +60,13 @@ Open: **Settings -> Secrets and variables -> Actions**
 - Example: `Manitriniaina2002/ml-m2-preview`
 
 - Name: `HF_MODEL_REPO_PROD`
-- Value format: `username/repo`
-- Example: `Manitriniaina2002/ml-m2-prod`
+- Value format: `username/repo` (Hugging Face **model** repo)
+- Example: `Manitriniaina2002/ML-M2`
+
+- Name: `HF_SPACE_REPO`
+- Value format: `username/space-name` (Hugging Face **Space** for Streamlit)
+- Example: `Manitriniaina2002/ML-M2`
+- May share the same `username/repo` id as the prod **model** repo; HF treats `spaces/...` and model repos separately.
 
 ## 4) Actions Permissions
 

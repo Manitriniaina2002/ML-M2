@@ -8,7 +8,9 @@ from scripts._bootstrap import ensure_src_on_path
 
 ensure_src_on_path()
 
+import ml_m2.hf_artifacts  # noqa: E402
 from ml_m2.paths import ARTIFACT_DIR  # noqa: E402
+
 from ml_m2.web import (  # noqa: E402
     get_pokemon_feature_columns,
     get_pokemon_metrics,
@@ -25,6 +27,14 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+
+@st.cache_resource(show_spinner="Loading models from Hugging Face…")
+def _load_production_models() -> None:
+    ml_m2.hf_artifacts.ensure_artifacts_from_hub()
+
+
+_load_production_models()
 
 
 st.markdown(

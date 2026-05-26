@@ -1,22 +1,19 @@
 import argparse
 import os
-from pathlib import Path
 
-from huggingface_hub import hf_hub_download
+from _bootstrap import ensure_src_on_path
 
-MODEL_FILES = [
-    "models/pokemon_supervised.joblib",
-    "models/pokemon_metrics.json",
-    "models/sonar_unsupervised_pipeline.joblib",
-    "models/sonar_metrics.json",
-]
+
+ensure_src_on_path()
+
+from ml_m2.hf_artifacts import ensure_artifacts_from_hub  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Download model artifacts from a Hugging Face model repository")
     parser.add_argument("--repo-id", required=True, help="Hugging Face model repo id: username/repo")
-    parser.add_argument("--artifacts-dir", default="artifacts", help="Local directory for downloaded artifacts")
     parser.add_argument("--token-env", default="HF_TOKEN", help="Environment variable name that stores HF token")
+    parser.add_argument("--force", action="store_true", help="Re-download even if artifacts already exist")
     return parser.parse_args()
 
 
@@ -26,20 +23,8 @@ def main() -> None:
     if not token:
         raise RuntimeError(f"Missing environment variable: {args.token_env}")
 
-    out_dir = Path(args.artifacts_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    for path_in_repo in MODEL_FILES:
-        downloaded = hf_hub_download(
-            repo_id=args.repo_id,
-            filename=path_in_repo,
-            repo_type="model",
-            token=token,
-        )
-        dest = out_dir / Path(path_in_repo).name
-        dest.write_bytes(Path(downloaded).read_bytes())
-
-    print(f"Downloaded artifacts from {args.repo_id} to {out_dir}")
+    ensure_artifacts_from_hub(repo_id=args.repo_id, token=token, force=args.force)
+    print(f"Downloaded artifacts from {args.repo_id}")
 
 
 if __name__ == "__main__":

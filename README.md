@@ -1,3 +1,15 @@
+---
+title: ML-M2 Platform
+emoji: 📊
+colorFrom: purple
+colorTo: blue
+sdk: streamlit
+sdk_version: "1.32.0"
+app_file: app.py
+pinned: false
+python_version: "3.12"
+---
+
 # ML-M2 - Machine Learning Platform
 
 Production-grade ML platform with professional dashboard interface and complete MLOps workflow.
@@ -150,8 +162,25 @@ For CI/CD pipeline, configure these in **repository settings**:
 - `HF_TOKEN`: Hugging Face API token (from https://huggingface.co/settings/tokens)
 
 ### Variables
-- `HF_MODEL_REPO_PREVIEW`: Preview model repo (format: `username/repo-preview`)
-- `HF_MODEL_REPO_PROD`: Production model repo (format: `username/repo-prod`)
+- `HF_MODEL_REPO_PREVIEW`: Preview **model** repo (e.g. `Manitriniaina2002/ML-M2-preview`)
+- `HF_MODEL_REPO_PROD`: Production **model** repo (e.g. `Manitriniaina2002/ML-M2`)
+- `HF_SPACE_REPO`: Streamlit **Space** (e.g. `Manitriniaina2002/ML-M2`)
+
+## Hugging Face Space (Streamlit dashboard)
+
+The Streamlit app runs on a [Hugging Face Space](https://huggingface.co/docs/hub/spaces) and loads **preview** models at startup.
+
+| Role | Example repo | HF type |
+|------|----------------|---------|
+| Streamlit app | `Manitriniaina2002/ML-M2` | Space |
+| Preview models | `Manitriniaina2002/ML-M2-preview` | Model |
+| Production models | `Manitriniaina2002/ML-M2` | Model |
+
+1. Set GitHub variables `HF_SPACE_REPO` and `HF_MODEL_REPO_PREVIEW` (see table above).
+2. Run **deploy-preview-models** on `develop`/`staging`, then **deploy-streamlit-space** runs automatically.
+3. Space secrets (optional): `HF_TOKEN` if preview models are private.
+
+Space URL: `https://huggingface.co/spaces/Manitriniaina2002/ML-M2`
 
 ## CI/CD Workflows
 
