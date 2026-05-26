@@ -1,9 +1,12 @@
-# ML-M2
+# ML-M2 - Machine Learning Platform
 
-Repository configured for a clean **GitHub + MLOps** workflow:
-- Pokemon: supervised classification (`TYPE_1`)
-- Sonar: unsupervised clustering (PCA + KMeans)
-- Deployment flow: **CI -> Preview (HF) -> Prod (HF)**
+Production-grade ML platform with professional dashboard interface and complete MLOps workflow.
+
+**Features:**
+- **Pokémon Win Rate Prediction** : Supervised regression (Gradient Boosting, R² = 0.9499)
+- **Sonar Signal Clustering** : Unsupervised learning (PCA + KMeans, silhouette = 0.236)
+- **Professional Web Dashboard** : Streamlit interface with modern, clean design
+- **CI/CD Pipeline** : GitHub Actions → Hugging Face (Preview/Production)
 
 ## Repository Structure
 
@@ -11,47 +14,158 @@ Repository configured for a clean **GitHub + MLOps** workflow:
 ML-M2/
 ├─ .github/
 │  ├─ workflows/
-│  │  ├─ ci.yml
-│  │  ├─ deploy-preview.yml
-│  │  └─ promote-to-prod.yml
+│  │  ├─ ci.yml                     # Train & smoke test
+│  │  ├─ deploy-preview.yml         # Preview deployment
+│  │  └─ promote-to-prod.yml        # Production promotion
 │  ├─ ISSUE_TEMPLATE/
 │  │  ├─ bug_report.yml
 │  │  └─ feature_request.yml
 │  ├─ CODEOWNERS
 │  └─ pull_request_template.md
-├─ data/
-│  ├─ sonar.all-data.csv
-│  └─ Pokedex/
-│     └─ dataset.csv (+ related files)
+├─ src/ml_m2/                       # Package source
+│  ├─ paths.py                      # Path configuration
+│  ├─ pokemon.py                    # Pokemon pipeline (7 features → win rate)
+│  ├─ sonar.py                      # Sonar pipeline (60 features → cluster)
+│  ├─ web.py                        # Web interface helpers
+│  └─ smoke.py                      # Validation tests
 ├─ scripts/
-│  ├─ train_pokemon_supervised.py
-│  ├─ train_sonar_unsupervised.py
-│  ├─ smoke_test_artifacts.py
-│  ├─ upload_models_to_hf.py
-│  └─ promote_hf_models.py
-├─ artifacts/                  # generated locally (ignored)
-├─ requirements.txt
-└─ README.md
+│  ├─ _bootstrap.py                 # Import path setup
+│  ├─ train_pokemon_supervised.py   # Pokemon model training
+│  ├─ train_sonar_unsupervised.py   # Sonar model training
+│  └─ smoke_test_artifacts.py       # Smoke tests
+├─ data/
+│  ├─ Index.txt
+│  ├─ sonar.all-data.csv            # 208 rows, 60 features
+│  ├─ sonar.names.txt
+│  ├─ sonar.rocks.txt
+│  └─ Pokedex/
+│     ├─ pokedex.csv                # Pokemon stats
+│     ├─ combats.csv                # Battle data
+│     ├─ dataset.csv
+│     ├─ poke_type_chart.csv
+│     └─ tests.csv
+├─ artifacts/                       # Generated (gitignored)
+│  ├─ pokemon_supervised.joblib
+│  └─ sonar_unsupervised_pipeline.joblib
+├─ app.py                           # Streamlit web interface
+├─ pyproject.toml                   # Package config
+├─ requirements.txt                 # Dependencies
+└─ README.md                         # This file
 ```
 
-## Local Run
+## Quick Start
 
-```powershell
-& 'C:\Python314\python.exe' -m pip install -r requirements.txt
-& 'C:\Python314\python.exe' scripts/train_pokemon_supervised.py
-& 'C:\Python314\python.exe' scripts/train_sonar_unsupervised.py
-& 'C:\Python314\python.exe' scripts/smoke_test_artifacts.py
+### 1. Setup Environment
+
+```bash
+pip install -r requirements.txt
 ```
 
-## Required GitHub Settings
+### 2. Train Models
 
-Set these in **GitHub repository settings**:
-- Secret: `HF_TOKEN`
-- Variable: `HF_MODEL_REPO_PREVIEW` (format: `username/repo`)
-- Variable: `HF_MODEL_REPO_PROD` (format: `username/repo`)
+From the repository root:
 
-## Workflows
+```bash
+python scripts/train_pokemon_supervised.py
+python scripts/train_sonar_unsupervised.py
+```
 
-- `ci.yml`: train both models and run smoke tests.
-- `deploy-preview.yml`: train + upload artifacts to preview Hugging Face model repo.
-- `promote-to-prod.yml`: promote artifacts from preview repo to prod repo (manual approval input).
+**Output**: Models saved to `artifacts/`
+- `pokemon_supervised.joblib` (Gradient Boosting regressor)
+- `sonar_unsupervised_pipeline.joblib` (PCA + KMeans pipeline)
+
+### 3. Validate Installation
+
+```bash
+python scripts/smoke_test_artifacts.py
+```
+
+Expected output:
+```
+Pokemon prediction: 0.2227 (22.27% win rate)
+Sonar cluster: 1
+Smoke tests passed
+```
+
+### 4. Launch Web Dashboard
+
+```bash
+streamlit run app.py
+```
+
+**Dashboard Features:**
+- **Home** : Platform overview with feature highlights and model status
+- **Pokémon** : Input 7 Pokémon stats to predict win rate (0-100%)
+  - Color-coded recommendations: Green (>75%), Yellow (50-75%), Red (<50%)
+- **Sonar** : Upload CSV (60 features) or use embedded sample for cluster prediction
+- **Documentation** : Technical details and usage instructions
+
+**Design:**
+- Professional purple gradient theme
+- No emojis, professional typography
+- Smooth animations and transitions
+- Responsive layout
+
+## Machine Learning Models
+
+### Pokémon Model
+
+**Objective**: Predict win rate (0-100%) from base stats
+
+**Input Features** (7 numeric values):
+1. POINTS_DE_VIE (HP)
+2. NIVEAU_ATTAQUE (Attack)
+3. NIVEAU_DEFENSE (Defense)
+4. NIVEAU_ATTAQUE_SPECIALE (Sp. Attack)
+5. NIVEAU_DEFENSE_SPECIALE (Sp. Defense)
+6. VITESSE (Speed)
+7. GENERATION (Generation)
+
+**Model**: Gradient Boosting (100 estimators)
+- Training R²: 0.9499
+- Validation R²: 0.9499
+- Test set: 25% of combats data
+
+### Sonar Model
+
+**Objective**: Cluster sonar signals (2 clusters)
+
+**Input Features**: 60 numeric values (frequency magnitudes)
+
+**Pipeline**:
+1. StandardScaler (normalize features)
+2. PCA (reduce to 95% variance → ~30 components)
+3. KMeans (k=2 clusters)
+
+**Performance**:
+- Silhouette Score: 0.236
+- Inertia: 10080.22
+- Training set: 208 observations
+
+## GitHub Configuration
+
+For CI/CD pipeline, configure these in **repository settings**:
+
+### Secrets
+- `HF_TOKEN`: Hugging Face API token (from https://huggingface.co/settings/tokens)
+
+### Variables
+- `HF_MODEL_REPO_PREVIEW`: Preview model repo (format: `username/repo-preview`)
+- `HF_MODEL_REPO_PROD`: Production model repo (format: `username/repo-prod`)
+
+## CI/CD Workflows
+
+### `ci.yml` (On every push)
+- Train both Pokémon and Sonar models
+- Run smoke tests
+- Requires: passing tests
+
+### `deploy-preview.yml` (On main branch)
+- Train models
+- Upload artifacts to preview Hugging Face repo
+- Creates model cards with metrics
+
+### `promote-to-prod.yml` (Manual trigger)
+- Requires approval
+- Copies artifacts from preview to production repo
+- Final deployment stage
