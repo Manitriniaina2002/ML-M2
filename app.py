@@ -14,7 +14,10 @@ from ml_m2.paths import ARTIFACT_DIR  # noqa: E402
 from ml_m2.web import (  # noqa: E402
     get_pokemon_feature_columns,
     get_pokemon_metrics,
+    get_pokemon_model_comparison,
+    get_pokemon_training_info,
     get_sonar_metrics,
+    get_sonar_training_info,
     list_artifact_status,
     predict_pokemon_win_rate,
     predict_sonar_cluster,
@@ -220,10 +223,146 @@ st.markdown(
         color: #667eea;
         border-bottom: 3px solid #667eea;
     }
+    
+    .training-panel {
+        background: linear-gradient(135deg, #f8f9ff 0%, #ffffff 100%);
+        border-radius: 12px;
+        padding: 1.5rem 1.8rem;
+        margin-bottom: 1.5rem;
+        border: 1px solid rgba(102, 126, 234, 0.2);
+    }
+    
+    .training-panel h4 {
+        margin: 0 0 1rem 0;
+        color: #2c3e50;
+        font-size: 1.1rem;
+    }
+    
+    .training-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    
+    .training-item {
+        background: white;
+        border-radius: 8px;
+        padding: 0.9rem 1rem;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    
+    .training-item-label {
+        font-size: 0.75rem;
+        color: #7f8c8d;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+    }
+    
+    .training-item-value {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+    
+    .training-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .badge-supervised {
+        background: rgba(102, 126, 234, 0.15);
+        color: #667eea;
+    }
+    
+    .badge-unsupervised {
+        background: rgba(118, 75, 162, 0.15);
+        color: #764ba2;
+    }
+    
+    .badge-regression {
+        background: rgba(46, 213, 115, 0.15);
+        color: #27ae60;
+    }
+    
+    .badge-clustering {
+        background: rgba(255, 159, 67, 0.15);
+        color: #e67e22;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
+
+
+def render_training_profile(title: str, training: dict, *, extra_html: str = "") -> None:
+    paradigm = training.get("learning_paradigm", "")
+    task = training.get("task_type", "")
+    paradigm_badge = "badge-supervised" if paradigm == "supervised" else "badge-unsupervised"
+    task_badge = "badge-regression" if task == "regression" else "badge-clustering"
+
+    pipeline_steps = training.get("pipeline_steps", [])
+    pipeline_html = ""
+    if pipeline_steps:
+        steps = " → ".join(pipeline_steps)
+        pipeline_html = f"""
+        <div class="training-item" style="grid-column: 1 / -1;">
+            <div class="training-item-label">Pipeline</div>
+            <div class="training-item-value" style="font-size: 0.9rem;">{steps}</div>
+        </div>
+        """
+
+    models_compared = training.get("models_compared", [])
+    compared_html = ""
+    if models_compared:
+        compared_html = f"""
+        <div class="training-item" style="grid-column: 1 / -1;">
+            <div class="training-item-label">Modèles comparés (régression)</div>
+            <div class="training-item-value" style="font-size: 0.85rem; font-weight: 500; color: #2c3e50;">
+                {", ".join(models_compared)}
+            </div>
+        </div>
+        """
+
+    st.markdown(
+        f"""
+        <div class="training-panel">
+            <h4>{title}</h4>
+            <div style="margin-bottom: 1rem;">
+                <span class="training-badge {paradigm_badge}">{training.get("learning_paradigm_label", paradigm)}</span>
+                <span class="training-badge {task_badge}">{training.get("task_type_label", task)}</span>
+            </div>
+            <div class="training-grid">
+                <div class="training-item">
+                    <div class="training-item-label">Type de tâche</div>
+                    <div class="training-item-value">{training.get("task_type_label", "—")}</div>
+                </div>
+                <div class="training-item">
+                    <div class="training-item-label">Paradigme</div>
+                    <div class="training-item-value">{training.get("learning_paradigm_label", "—")}</div>
+                </div>
+                <div class="training-item">
+                    <div class="training-item-label">Algorithme retenu</div>
+                    <div class="training-item-value">{training.get("algorithm", "—")}</div>
+                </div>
+                <div class="training-item">
+                    <div class="training-item-label">Métrique d'évaluation</div>
+                    <div class="training-item-value">{training.get("evaluation_metric", "—")}</div>
+                </div>
+                {pipeline_html}
+                {compared_html}
+                {extra_html}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_landing_page():
@@ -296,6 +435,22 @@ def render_landing_page():
                 unsafe_allow_html=True,
             )
 
+    st.markdown("### ◇ Profil d'entraînement des modèles")
+
+    training_cols = st.columns(2)
+    with training_cols[0]:
+        try:
+            pokemon_training = get_pokemon_training_info()
+            render_training_profile("Pokémon — Supervisé", pokemon_training)
+        except FileNotFoundError:
+            st.info("Modèle Pokémon non chargé.")
+    with training_cols[1]:
+        try:
+            sonar_training = get_sonar_training_info()
+            render_training_profile("Sonar — Non supervisé", sonar_training)
+        except FileNotFoundError:
+            st.info("Modèle Sonar non chargé.")
+
 
 def render_pokemon_tab():
     st.markdown(
@@ -310,8 +465,35 @@ def render_pokemon_tab():
     st.write("Entrez les statistiques du Pokémon pour estimer son potentiel de victoire.")
 
     try:
+        pokemon_training = get_pokemon_training_info()
+        target_extra = ""
+        if pokemon_training.get("target_description"):
+            target_extra = f"""
+                <div class="training-item">
+                    <div class="training-item-label">Cible</div>
+                    <div class="training-item-value" style="font-size: 0.9rem;">{pokemon_training["target_description"]}</div>
+                </div>
+                <div class="training-item">
+                    <div class="training-item-label">Découpage</div>
+                    <div class="training-item-value" style="font-size: 0.9rem;">{pokemon_training.get("train_test_split", "—")}</div>
+                </div>
+            """
+        render_training_profile(
+            "Processus d'entraînement",
+            pokemon_training,
+            extra_html=target_extra,
+        )
+
         pokemon_metrics = get_pokemon_metrics()
-        
+        comparison = get_pokemon_model_comparison()
+        if comparison:
+            with st.expander("Comparaison des algorithmes (régression supervisée)"):
+                st.dataframe(
+                    pd.DataFrame(comparison),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
         metrics_cols = st.columns(2)
         with metrics_cols[0]:
             st.markdown(
@@ -412,6 +594,23 @@ def render_sonar_tab():
     st.write("Chargez une ligne Sonar (60 valeurs) ou utilisez l'exemple intégré pour une prédiction de cluster.")
 
     try:
+        sonar_training = get_sonar_training_info()
+        clusters_extra = f"""
+            <div class="training-item">
+                <div class="training-item-label">Nombre de clusters</div>
+                <div class="training-item-value">{sonar_training.get("n_clusters", 2)}</div>
+            </div>
+            <div class="training-item">
+                <div class="training-item-label">Variables d'entrée</div>
+                <div class="training-item-value">{sonar_training.get("feature_count", 60)}</div>
+            </div>
+        """
+        render_training_profile(
+            "Processus d'entraînement",
+            sonar_training,
+            extra_html=clusters_extra,
+        )
+
         sonar_metrics = get_sonar_metrics()
         
         metrics_cols = st.columns(3)

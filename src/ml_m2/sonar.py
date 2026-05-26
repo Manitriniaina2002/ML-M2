@@ -38,12 +38,27 @@ def train_sonar_model() -> dict:
     scaled_features = pipeline.named_steps["scaler"].transform(features)
     pca_features = pipeline.named_steps["pca"].transform(scaled_features)
 
+    n_clusters = int(pipeline.named_steps["kmeans"].n_clusters)
     metrics = {
         "rows": int(features.shape[0]),
         "features": int(features.shape[1]),
         "pca_components": int(pipeline.named_steps["pca"].n_components_),
         "inertia": float(pipeline.named_steps["kmeans"].inertia_),
         "silhouette": float(silhouette_score(pca_features, labels)),
+    }
+    training = {
+        "learning_paradigm": "unsupervised",
+        "learning_paradigm_label": "Apprentissage non supervisé",
+        "task_type": "clustering",
+        "task_type_label": "Clustering",
+        "algorithm": "PCA + KMeans",
+        "evaluation_metric": "Silhouette",
+        "pipeline_steps": [
+            "StandardScaler (normalisation)",
+            "PCA (95% de variance expliquée)",
+            f"KMeans (k={n_clusters} clusters)",
+        ],
+        "n_clusters": n_clusters,
     }
 
     ensure_artifact_dir()
@@ -53,6 +68,7 @@ def train_sonar_model() -> dict:
             "model": pipeline,
             "feature_count": int(features.shape[1]),
             "metrics": metrics,
+            "training": training,
         },
         MODEL_PATH,
     )

@@ -113,11 +113,25 @@ def train_pokemon_model() -> dict:
     best_model = best_row["Model"]
     best_predictions = best_model.predict(x_valid)
 
+    comparison_records = resultats.drop(columns=["Model"]).to_dict(orient="records")
     metrics = {
         "rows": int(len(dataset)),
         "best_model": str(best_row["Modèle"]),
         "best_r2": float(best_row["Précision R²"]),
         "validation_r2": float(r2_score(y_valid, best_predictions)),
+    }
+    training = {
+        "learning_paradigm": "supervised",
+        "learning_paradigm_label": "Apprentissage supervisé",
+        "task_type": "regression",
+        "task_type_label": "Régression",
+        "target_column": target_column,
+        "target_description": "Taux de victoire (POURCENTAGE)",
+        "algorithm": str(best_row["Modèle"]),
+        "evaluation_metric": "R²",
+        "train_test_split": "80% entraînement / 20% validation",
+        "feature_count": len(feature_columns),
+        "models_compared": [row["Modèle"] for row in comparison_records],
     }
 
     ensure_artifact_dir()
@@ -128,7 +142,8 @@ def train_pokemon_model() -> dict:
             "feature_columns": feature_columns,
             "target_column": target_column,
             "metrics": metrics,
-            "comparison": resultats.drop(columns=["Model"]).to_dict(orient="records"),
+            "training": training,
+            "comparison": comparison_records,
         },
         MODEL_PATH,
     )
