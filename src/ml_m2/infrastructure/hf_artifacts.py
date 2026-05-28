@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from collections.abc import Iterable
 
 from huggingface_hub import hf_hub_download
+from huggingface_hub.utils import EntryNotFoundError
 
 from ml_m2.paths import ARTIFACT_DIR
 
@@ -40,6 +42,40 @@ def _default_model_repo() -> str:
     )
 
 
+def _repo_candidates(repo_id: str | None) -> list[str]:
+    candidates: list[str] = []
+
+    def add(value: str | None) -> None:
+        if value and value not in candidates:
+            candidates.append(value)
+
+    add(repo_id or _default_model_repo())
+    add(os.getenv("HF_MODEL_REPO_PROD"))
+    add(os.getenv("HF_MODEL_REPO_FALLBACK"))
+    add("Manitriniaina2002/ML-M2")
+    add("Manitriniaina2002/ML-M2-preview")
+    return candidates
+
+
+def _download_from_candidates(repo_ids: Iterable[str], path_in_repo: str, token: str | None) -> Path:
+    last_error: Exception | None = None
+    for candidate in repo_ids:
+        try:
+            downloaded = hf_hub_download(
+                repo_id=candidate,
+                filename=path_in_repo,
+                repo_type="model",
+                token=token,
+            )
+        except EntryNotFoundError as error:
+            last_error = error
+            continue
+        return Path(downloaded)
+    if last_error is not None:
+        raise last_error
+    raise FileNotFoundError(f"Unable to download {path_in_repo} from any configured Hugging Face repo")
+
+
 def ensure_artifacts_from_hub(
     repo_id: str | None = None,
     token: str | None = None,
@@ -47,7 +83,7 @@ def ensure_artifacts_from_hub(
     force: bool = False,
 ) -> None:
     """Download model artifacts from a Hugging Face model repo into artifacts/."""
-    repo_id = repo_id or _default_model_repo()
+    repo_candidates = _repo_candidates(repo_id)
     token = token or os.getenv("HF_TOKEN")
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -59,10 +95,5 @@ def ensure_artifacts_from_hub(
         dest = ARTIFACT_DIR / local_name
         if not force and dest.exists():
             continue
-        downloaded = hf_hub_download(
-            repo_id=repo_id,
-            filename=path_in_repo,
-            repo_type="model",
-            token=token,
-        )
-        dest.write_bytes(Path(downloaded).read_bytes())
+        downloaded = _download_from_candidates(repo_candidates, path_in_repo, token)
+        dest.write_bytes(downloaded.read_bytes())
