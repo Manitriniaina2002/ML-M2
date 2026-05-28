@@ -4,26 +4,8 @@ import streamlit as st
 
 import ml_m2.infrastructure.hf_artifacts
 from ml_m2.infrastructure.artifacts import ensure_local_artifacts, list_artifact_status
-from ml_m2.presentation.streamlit.components import render_navigation
-from ml_m2.presentation.streamlit.pages import (
-    render_fruits_tab,
-    render_info_tab,
-    render_landing_page,
-    render_pokemon_tab,
-    render_sonar_tab,
-)
-from ml_m2.presentation.streamlit.styles import apply_styles
 
 
-st.set_page_config(
-    page_title="ML-M2 Platform",
-    page_icon="\u25a3",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-
-@st.cache_resource(show_spinner="Loading models from Hugging Face...")
 def _load_production_models() -> tuple[bool, str | None]:
     if all(summary.exists for summary in list_artifact_status()):
         return True, None
@@ -43,6 +25,23 @@ def _load_production_models() -> tuple[bool, str | None]:
 
 
 def main() -> None:
+    st.set_page_config(
+        page_title="ML-M2 Platform",
+        page_icon="\u25a3",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+
+    from ml_m2.presentation.streamlit.components import render_navigation
+    from ml_m2.presentation.streamlit.pages import (
+        render_fruits_tab,
+        render_info_tab,
+        render_landing_page,
+        render_pokemon_tab,
+        render_sonar_tab,
+    )
+    from ml_m2.presentation.streamlit.styles import apply_styles
+
     ensure_local_artifacts()
     loaded, warning_message = _load_production_models()
     apply_styles()
