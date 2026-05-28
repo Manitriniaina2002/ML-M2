@@ -41,7 +41,7 @@ Production-grade ML platform with professional dashboard interface, clean layere
 **Features:**
 - **Pokémon Win Rate Prediction** : Supervised regression (Gradient Boosting, R² = 0.9499)
 - **Sonar Signal Classification** : Supervised learning (accuracy/F1)
-- **Fruits Clustering** : Unsupervised learning (KMeans + silhouette)
+- **Fruits Clustering** : Unsupervised learning (KMeans + silhouette) with local XAI using SHAP
 - **Professional Web Dashboard** : Streamlit interface with modern, clean design
 - **CI/CD Pipeline** : GitHub Actions → Hugging Face (Preview/Production)
 
@@ -208,6 +208,8 @@ The project is organized to keep the business logic independent from the UI:
 1. StandardScaler (normalize features)
 2. KMeans search on k=2..5
 3. Select best k by silhouette score
+
+**XAI**: local explanations are provided with SHAP on the cluster assignment to show which variables push a sample toward the predicted cluster.
 
 ## GitHub Configuration
 

@@ -10,6 +10,7 @@ from ml_m2.infrastructure.artifacts import (
     load_pokemon_payload,
     load_sonar_payload,
 )
+from ml_m2.fruits import explain_cluster_with_shap
 
 
 def predict_pokemon_win_rate(sample: pd.DataFrame) -> float:
@@ -33,6 +34,10 @@ def predict_fruits_cluster(sample: pd.DataFrame) -> int:
     payload = load_fruits_payload()
     model = payload["model"]
     return int(model.predict(sample)[0])
+
+
+def explain_fruits_cluster(sample: pd.DataFrame, background_size: int = 50, nsamples: int = 100) -> dict[str, Any]:
+    return explain_cluster_with_shap(sample, background_size=background_size, nsamples=nsamples)
 
 
 def get_pokemon_feature_columns() -> list[str]:

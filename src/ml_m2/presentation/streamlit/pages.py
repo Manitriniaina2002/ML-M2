@@ -6,6 +6,7 @@ import streamlit as st
 from streamlit_lottie import st_lottie
 
 from ml_m2.application.dashboard import (
+    explain_fruits_cluster,
     get_fruits_feature_columns,
     get_fruits_metrics,
     get_fruits_training_info,
@@ -279,6 +280,34 @@ def render_fruits_tab() -> None:
         cluster = predict_fruits_cluster(sample)
         st.success(f"Cluster predit: {cluster}")
 
+        try:
+            explanation = explain_fruits_cluster(sample)
+        except Exception as error:
+            st.info(f"XAI SHAP indisponible: {error}")
+            return
+
+        st.markdown("### XAI avec SHAP")
+        st.caption(
+            "Attribution locale des variables qui poussent le point vers le cluster prédit par le modèle non supervisé."
+        )
+        st.caption(f"Score de proximité au centroïde: {explanation['proximity_score']:.3f}")
+        contributions = explanation["contributions"].copy()
+        contributions["direction"] = contributions["shap_value"].apply(
+            lambda value: "Favorise le cluster" if value >= 0 else "Eloigne du cluster"
+        )
+        st.dataframe(contributions, hide_index=True)
+
+        fig = px.bar(
+            contributions,
+            x="shap_value",
+            y="feature",
+            orientation="h",
+            color="shap_value",
+            color_continuous_scale=["#d9e2f2", "#051937"],
+        )
+        fig.update_layout(height=280, coloraxis_showscale=False)
+        st.plotly_chart(fig, width="stretch")
+
 
 def render_info_tab() -> None:
     st.markdown("## Documentation technique")
@@ -300,6 +329,6 @@ streamlit run app.py""",
         """
 - Pokemon: regression supervisee pour le taux de victoire.
 - Sonar: classification supervisee (R/M).
-- Fruits: clustering non supervise sur deux variables numeriques.
+- Fruits: clustering non supervise sur deux variables numeriques avec XAI locale SHAP.
 """
     )

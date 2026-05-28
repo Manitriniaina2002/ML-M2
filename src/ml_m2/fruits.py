@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import joblib
+import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
@@ -95,3 +96,58 @@ def train_fruits_model() -> dict:
     METRICS_PATH.write_text(pd.Series(metrics).to_json(indent=2), encoding="utf-8")
 
     return {"metrics": metrics, "model_path": MODEL_PATH}
+
+
+def explain_cluster_with_shap(sample: pd.DataFrame, background_size: int = 50, nsamples: int = 100) -> dict:
+    try:
+        import shap
+    except ImportError as error:  # pragma: no cover - handled in the UI
+        raise RuntimeError("SHAP n'est pas installe dans l'environnement") from error
+
+    payload = joblib.load(MODEL_PATH)
+    pipeline: Pipeline = payload["model"]
+    feature_columns = list(payload.get("feature_columns", list(sample.columns)))
+    scaler: StandardScaler = pipeline.named_steps["scaler"]
+    kmeans: KMeans = pipeline.named_steps["kmeans"]
+
+    normalized_sample = sample.loc[:, feature_columns].copy()
+    features = load_features().loc[:, feature_columns]
+    background = features.sample(n=min(background_size, len(features)), random_state=42)
+
+    def proximity_score(data: np.ndarray | pd.DataFrame) -> np.ndarray:
+        if isinstance(data, pd.DataFrame):
+            dataframe = data.loc[:, feature_columns]
+        else:
+            dataframe = pd.DataFrame(data, columns=feature_columns)
+
+        scaled = scaler.transform(dataframe)
+        distances = kmeans.transform(scaled)
+        return -np.min(distances, axis=1)
+
+    explainer = shap.KernelExplainer(proximity_score, background)
+    shap_values = explainer.shap_values(normalized_sample, nsamples=nsamples)
+    predicted_cluster = int(pipeline.predict(normalized_sample)[0])
+
+    cluster_shap_values = np.asarray(shap_values)[0]
+
+    expected_value = explainer.expected_value
+    if isinstance(expected_value, (list, tuple, np.ndarray)):
+        base_value = float(expected_value[predicted_cluster])
+    else:
+        base_value = float(expected_value)
+
+    contribution_frame = pd.DataFrame(
+        {
+            "feature": feature_columns,
+            "value": normalized_sample.iloc[0].tolist(),
+            "shap_value": cluster_shap_values.tolist(),
+        }
+    ).sort_values("shap_value", ascending=True)
+
+    return {
+        "cluster": predicted_cluster,
+        "base_value": base_value,
+        "feature_columns": feature_columns,
+        "contributions": contribution_frame,
+        "proximity_score": float(proximity_score(normalized_sample)[0]),
+    }
