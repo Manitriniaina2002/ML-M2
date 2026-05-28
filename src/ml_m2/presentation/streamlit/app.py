@@ -3,7 +3,7 @@ from __future__ import annotations
 import streamlit as st
 
 import ml_m2.infrastructure.hf_artifacts
-from ml_m2.infrastructure.artifacts import list_artifact_status
+from ml_m2.infrastructure.artifacts import ensure_local_artifacts, list_artifact_status
 from ml_m2.presentation.streamlit.components import render_navigation
 from ml_m2.presentation.streamlit.pages import (
     render_fruits_tab,
@@ -44,6 +44,7 @@ def _load_production_models() -> tuple[bool, str | None]:
 
 def main() -> None:
     loaded, warning_message = _load_production_models()
+    ensure_local_artifacts()
     apply_styles()
 
     if not loaded and warning_message:

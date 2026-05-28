@@ -45,3 +45,20 @@ def load_sonar_payload() -> dict[str, Any]:
 
 def load_fruits_payload() -> dict[str, Any]:
     return load_payload(FRUITS_MODEL_PATH)
+
+
+def ensure_local_artifacts() -> None:
+    missing_paths = [path for path in artifact_paths().values() if not path.exists()]
+    if not missing_paths:
+        return
+
+    from ml_m2.fruits import train_fruits_model
+    from ml_m2.pokemon import train_pokemon_model
+    from ml_m2.sonar import train_sonar_model
+
+    if not POKEMON_MODEL_PATH.exists():
+        train_pokemon_model()
+    if not SONAR_MODEL_PATH.exists():
+        train_sonar_model()
+    if not FRUITS_MODEL_PATH.exists():
+        train_fruits_model()
