@@ -3,6 +3,7 @@ from __future__ import annotations
 import streamlit as st
 
 import ml_m2.infrastructure.hf_artifacts
+from ml_m2.infrastructure.artifacts import list_artifact_status
 from ml_m2.presentation.streamlit.components import render_navigation
 from ml_m2.presentation.streamlit.pages import (
     render_fruits_tab,
@@ -24,6 +25,9 @@ st.set_page_config(
 
 @st.cache_resource(show_spinner="Loading models from Hugging Face...")
 def _load_production_models() -> tuple[bool, str | None]:
+    if all(summary.exists for summary in list_artifact_status()):
+        return True, None
+
     try:
         ml_m2.infrastructure.hf_artifacts.ensure_artifacts_from_hub()
         return True, None

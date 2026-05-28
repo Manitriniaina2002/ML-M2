@@ -35,8 +35,6 @@ UPLOAD_IGNORE = [
     "**/.git/**",
     ".github/*",
     "**/.github/**",
-    "artifacts/*",
-    "**/artifacts/**",
     "__pycache__/*",
     "**/__pycache__/**",
     ".venv/*",
