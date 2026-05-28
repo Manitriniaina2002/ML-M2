@@ -27,8 +27,10 @@ def main() -> None:
     model_files = [
         "models/pokemon_supervised.joblib",
         "models/pokemon_metrics.json",
-        "models/sonar_unsupervised_pipeline.joblib",
+        "models/sonar_supervised_classifier.joblib",
         "models/sonar_metrics.json",
+        "models/fruits_unsupervised_pipeline.joblib",
+        "models/fruits_metrics.json",
     ]
     optional_files = ["README.md"]
 

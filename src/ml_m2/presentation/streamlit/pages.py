@@ -6,15 +6,20 @@ import streamlit as st
 from streamlit_lottie import st_lottie
 
 from ml_m2.application.dashboard import (
+    get_fruits_feature_columns,
+    get_fruits_metrics,
+    get_fruits_training_info,
     get_pokemon_feature_columns,
     get_pokemon_metrics,
     get_pokemon_model_comparison,
     get_pokemon_training_info,
     get_sonar_metrics,
+    get_sonar_model_comparison,
     get_sonar_training_info,
     list_artifact_status,
+    predict_fruits_cluster,
     predict_pokemon_win_rate,
-    predict_sonar_cluster,
+    predict_sonar_label,
 )
 from ml_m2.presentation.streamlit.components import (
     load_lottieurl,
@@ -26,13 +31,12 @@ from ml_m2.presentation.streamlit.components import (
 ARTIFACT_RELATIVE_PATH = "artifacts/"
 
 
-
 def render_landing_page() -> None:
     st.markdown(
         """
         <div class="header-section">
-            <h1>□ ML-M2 Platform</h1>
-            <p>Machine Learning Platform pour Prédictions Pokémon et Analyse Sonar</p>
+            <h1>ML-M2 Platform</h1>
+            <p>Apprentissage supervise pour Pokemon et Sonar, apprentissage non supervise pour Fruits.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -45,12 +49,12 @@ def render_landing_page() -> None:
         st.markdown(
             """
             <div class="result-panel">
-                <h4>Dashboard de resultats</h4>
-                <div class="result-panel-subtitle">Vue de synthese des modèles, des artefacts et des performances.</div>
+                <h4>Tableau de bord ML</h4>
+                <div class="result-panel-subtitle">Suivi des artefacts, des metriques et des predictions dans une interface unique.</div>
                 <div style="display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:0.8rem;">
-                    <span class="status-badge status-ready">Pokemon prete</span>
-                    <span class="status-badge status-ready">Sonar prete</span>
-                    <span class="status-badge" style="background: rgba(5, 25, 55, 0.12); color:#051937;">Charts interactifs</span>
+                    <span class="status-badge status-ready">Pokemon supervise</span>
+                    <span class="status-badge status-ready">Sonar supervise</span>
+                    <span class="status-badge" style="background: rgba(5, 25, 55, 0.12); color:#051937;">Fruits non supervise</span>
                 </div>
             </div>
             """,
@@ -61,58 +65,11 @@ def render_landing_page() -> None:
         lottie = load_lottieurl(lottie_url)
         if lottie:
             st_lottie(lottie, height=210, key="dashboard-hero-lottie")
-        else:
-            st.markdown(
-                """
-                <div class="result-panel" style="text-align:center; padding: 2rem 1rem;">
-                    <h4>Animations et composants modernes</h4>
-                    <div class="result-panel-subtitle">Lottie indisponible, interface de secours active.</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
 
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.markdown(
-            """
-            <div class="feature-item">
-                <div class="feature-icon">▶</div>
-                <div class="feature-title">Pokemon</div>
-                <div class="feature-desc">Predire le taux de victoire base sur les statistiques</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with col2:
-        st.markdown(
-            """
-            <div class="feature-item">
-                <div class="feature-icon">◆</div>
-                <div class="feature-title">Sonar</div>
-                <div class="feature-desc">Analyser et classer les donnees acoustiques</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with col3:
-        st.markdown(
-            """
-            <div class="feature-item">
-                <div class="feature-icon">○</div>
-                <div class="feature-title">Pipeline</div>
-                <div class="feature-desc">Flux CI/CD complet vers Hugging Face</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.markdown("---")
-    st.markdown("### ◇ Etat de la Plateforme")
-
-    artifact_cols = st.columns(2)
+    st.markdown("### Etat des artefacts")
+    artifact_cols = st.columns(3)
     for index, summary in enumerate(list_artifact_status()):
-        with artifact_cols[index % 2]:
+        with artifact_cols[index % 3]:
             status_class = "status-ready" if summary.exists else "status-missing"
             status_text = "Pret" if summary.exists else "Manquant"
             st.markdown(
@@ -127,119 +84,36 @@ def render_landing_page() -> None:
                 unsafe_allow_html=True,
             )
 
-    st.markdown("### ◇ Profil d'entrainement des modeles")
-    training_cols = st.columns(2)
-    with training_cols[0]:
-        try:
-            render_training_profile("Pokemon - Supervise", get_pokemon_training_info())
-        except FileNotFoundError:
-            st.info("Modele Pokemon non charge.")
-    with training_cols[1]:
-        try:
-            render_training_profile("Sonar - Non supervise", get_sonar_training_info())
-        except FileNotFoundError:
-            st.info("Modele Sonar non charge.")
-
-
 
 def render_pokemon_tab() -> None:
-    st.markdown(
-        """
-        <div class="section-title">
-            <span class="section-icon">▶</span> Predicteur de Taux de Victoire Pokemon
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.write("Entrez les statistiques du Pokemon pour estimer son potentiel de victoire.")
+    st.markdown("## Pokemon - Regression supervisee")
 
     try:
         pokemon_training = get_pokemon_training_info()
-        render_training_profile("Processus d'entrainement", pokemon_training)
-
         pokemon_metrics = get_pokemon_metrics()
-        metric_kpis = st.columns(3)
-        with metric_kpis[0]:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-card-label">Meilleur modele</div>
-                    <div class="kpi-card-value">{pokemon_metrics.get('best_model', 'N/A')}</div>
-                    <div class="kpi-card-caption">Gradient Boosting en tete</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with metric_kpis[1]:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-card-label">R^2 validation</div>
-                    <div class="kpi-card-value">{pokemon_metrics.get('validation_r2', 0):.3f}</div>
-                    <div class="kpi-card-caption">Performance du meilleur modele</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with metric_kpis[2]:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-card-label">Observations</div>
-                    <div class="kpi-card-value">{pokemon_metrics.get('rows', 0)}</div>
-                    <div class="kpi-card-caption">Lignes d'apprentissage</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        comparison = get_pokemon_model_comparison()
-        if comparison:
-            with st.expander("Comparaison des algorithmes (regression supervisee)"):
-                st.dataframe(pd.DataFrame(comparison), use_container_width=True, hide_index=True)
-
-        metric_cols = st.columns(2)
-        with metric_cols[0]:
-            st.markdown(
-                f"""
-                <div class="metric-card">
-                    <div class="metric-label">Meilleur Modele</div>
-                    <div class="metric-value">{pokemon_metrics.get('best_model', 'N/A')}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with metric_cols[1]:
-            st.markdown(
-                f"""
-                <div class="metric-card">
-                    <div class="metric-label">Precision R^2</div>
-                    <div class="metric-value">{pokemon_metrics.get('validation_r2', 0):.3f}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        render_training_profile("Processus d'entrainement", pokemon_training)
 
         render_kpi_cards(
             [
                 {
-                    "label": "Modele principal",
+                    "label": "Meilleur modele",
                     "value": pokemon_metrics.get("best_model", "N/A"),
-                    "caption": "Meilleure performance sur validation",
+                    "caption": "Selectionne sur validation",
                 },
                 {
-                    "label": "Score R^2",
+                    "label": "R2 validation",
                     "value": f"{pokemon_metrics.get('validation_r2', 0):.3f}",
-                    "caption": "Qualite de prediction du modele",
+                    "caption": "Qualite de prediction",
                 },
                 {
-                    "label": "Taille jeu",
+                    "label": "Lignes",
                     "value": f"{pokemon_metrics.get('rows', 0)}",
-                    "caption": "Observations disponibles",
+                    "caption": "Jeu d'apprentissage",
                 },
             ]
         )
     except FileNotFoundError:
-        st.error("Modele Pokemon non trouve. Executez d'abord: python scripts/train_pokemon_supervised.py")
+        st.error("Modele Pokemon non trouve. Executez: python scripts/train_pokemon_supervised.py")
         return
 
     comparison = get_pokemon_model_comparison()
@@ -249,302 +123,95 @@ def render_pokemon_tab() -> None:
             comparison_df = comparison_df.iloc[:, :2].copy()
             comparison_df.columns = ["Modele", "Score_R2"]
             comparison_df["Score_R2"] = pd.to_numeric(comparison_df["Score_R2"], errors="coerce")
-            comparison_df = comparison_df.dropna().sort_values("Score_R2", ascending=True)
-            if not comparison_df.empty:
-                st.markdown("#### Comparaison visuelle des modeles")
-                st.markdown(
-                    "<div class='result-panel'><h4>Performance comparative des algorithmes</h4><div class='result-panel-subtitle'>Chaque barre montre le score R^2 en validation.</div></div>",
-                    unsafe_allow_html=True,
-                )
-                comparison_df["Score_R2"] = comparison_df["Score_R2"].astype(float)
-                comparison_df = comparison_df.sort_values("Score_R2", ascending=False)
-                fig = px.bar(
-                    comparison_df,
-                    x="Modele",
-                    y="Score_R2",
-                    color="Score_R2",
-                    color_continuous_scale=["#d9e2f2", "#051937"],
-                    text="Score_R2",
-                    title=None,
-                )
-                fig.update_layout(
-                    height=420,
-                    margin=dict(l=20, r=20, t=20, b=20),
-                    paper_bgcolor="white",
-                    plot_bgcolor="white",
-                    xaxis_title="",
-                    yaxis_title="R^2 validation",
-                    coloraxis_showscale=False,
-                )
-                fig.update_traces(texttemplate="%{text:.3f}", textposition="outside")
-                st.plotly_chart(fig, use_container_width=True)
-                st.dataframe(comparison_df, use_container_width=True, hide_index=True)
+            comparison_df = comparison_df.dropna().sort_values("Score_R2", ascending=False)
+            fig = px.bar(
+                comparison_df,
+                x="Modele",
+                y="Score_R2",
+                color="Score_R2",
+                color_continuous_scale=["#d9e2f2", "#051937"],
+                text="Score_R2",
+            )
+            fig.update_layout(height=360, coloraxis_showscale=False)
+            fig.update_traces(texttemplate="%{text:.3f}", textposition="outside")
+            st.plotly_chart(fig, width="stretch")
 
     feature_columns = get_pokemon_feature_columns()
-    st.markdown("#### Configuration du Pokemon")
-
+    st.markdown("### Saisie des attributs")
     with st.form("pokemon_form"):
         columns = st.columns(3)
         values: dict[str, float] = {}
         for index, column_name in enumerate(feature_columns):
-            container = columns[index % 3]
-            with container:
+            with columns[index % 3]:
                 values[column_name] = st.number_input(
                     column_name.replace("_", " "),
                     min_value=0.0,
                     value=50.0,
                     step=1.0,
                 )
-        submitted = st.form_submit_button("Analyser", use_container_width=True)
+        submitted = st.form_submit_button("Predire le taux de victoire", width="stretch")
 
     if submitted:
-        try:
-            sample = pd.DataFrame([[values[column] for column in feature_columns]], columns=feature_columns)
-            prediction = predict_pokemon_win_rate(sample)
-            percentage = prediction * 100
-            if prediction >= 0.75:
-                color = "#2ed573"
-                recommendation = "Tres performant: ce Pokemon a un excellent potentiel"
-            elif prediction >= 0.5:
-                color = "#ffc107"
-                recommendation = "Correct: potentiel modere selon l'adversaire"
-            else:
-                color = "#ff6b6b"
-                recommendation = "Moins favorable: considerez une autre strategie"
-
-            st.markdown(
-                f"""
-                <div class="card" style="border-left: 4px solid {color};">
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.82rem; color: #7f8c8d; margin-bottom: 0.4rem;">Taux de Victoire Predit</div>
-                        <div style="font-size: 2.3rem; font-weight: 800; color: {color}; margin-bottom: 0.75rem;">{percentage:.1f}%</div>
-                        <div style="font-size: 1rem; color: #2c3e50;">{recommendation}</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            st.markdown("#### Jauge de confiance")
-            st.progress(min(max(prediction, 0.0), 1.0))
-
-            stats_df = pd.DataFrame({
-                "Statistique": feature_columns,
-                "Valeur": [values[column] for column in feature_columns],
-            }).set_index("Statistique")
-            result_cols = st.columns([1, 1])
-            with result_cols[0]:
-                st.markdown(
-                    f"<div class='result-panel'><h4>Resultat de prediction</h4><div class='result-panel-subtitle'>Lecture rapide du taux de victoire estime.</div><div style='font-size: 2rem; font-weight: 800; color: {color};'>{percentage:.1f}%</div></div>",
-                    unsafe_allow_html=True,
-                )
-            with result_cols[1]:
-                st.markdown(
-                    f"<div class='result-panel'><h4>Conclusion du modele</h4><div class='result-panel-subtitle'>{recommendation}</div><div style='font-size: 1.15rem; font-weight: 700; color: #051937;'>Modele: {pokemon_metrics.get('best_model', 'N/A')}</div></div>",
-                    unsafe_allow_html=True,
-                )
-            graph_cols = st.columns([1, 1])
-            with graph_cols[0]:
-                st.markdown("#### Visualisation des statistiques Pokemon")
-                fig_stats = px.bar(
-                    stats_df.reset_index(),
-                    x="Statistique",
-                    y="Valeur",
-                    color="Valeur",
-                    color_continuous_scale=["#d9e2f2", "#051937"],
-                    text="Valeur",
-                )
-                fig_stats.update_layout(
-                    height=420,
-                    margin=dict(l=20, r=20, t=20, b=20),
-                    paper_bgcolor="white",
-                    plot_bgcolor="white",
-                    xaxis_title="",
-                    yaxis_title="Valeur",
-                    coloraxis_showscale=False,
-                )
-                fig_stats.update_traces(texttemplate="%{text:.0f}", textposition="outside")
-                st.plotly_chart(fig_stats, use_container_width=True)
-            with graph_cols[1]:
-                st.markdown("#### Vue simplifiee des attributs")
-                kpi_stats = pd.DataFrame(
-                    {
-                        "Metrique": ["HP", "Attaque", "Defense", "Vitesse"],
-                        "Valeur": [
-                            values[feature_columns[0]],
-                            values[feature_columns[1]],
-                            values[feature_columns[2]],
-                            values[feature_columns[5]],
-                        ],
-                    }
-                ).set_index("Metrique")
-                fig_kpi = px.line(kpi_stats.reset_index(), x="Metrique", y="Valeur", markers=True)
-                fig_kpi.update_layout(
-                    height=420,
-                    margin=dict(l=20, r=20, t=20, b=20),
-                    paper_bgcolor="white",
-                    plot_bgcolor="white",
-                    xaxis_title="",
-                    yaxis_title="Valeur",
-                )
-                fig_kpi.update_traces(line=dict(color="#051937", width=3), marker=dict(size=10, color="#051937"))
-                st.plotly_chart(fig_kpi, use_container_width=True)
-        except FileNotFoundError as error:
-            st.error(str(error))
-
+        sample = pd.DataFrame([[values[col] for col in feature_columns]], columns=feature_columns)
+        prediction = predict_pokemon_win_rate(sample)
+        st.success(f"Taux de victoire predit: {prediction * 100:.1f}%")
 
 
 def render_sonar_tab() -> None:
-    st.markdown(
-        """
-        <div class="section-title">
-            <span class="section-icon">◆</span> Analyseur de Donnees Sonar
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.write("Chargez une ligne Sonar (60 valeurs) ou utilisez l'exemple integre pour une prediction de cluster.")
+    st.markdown("## Sonar - Classification supervisee")
 
     try:
         sonar_training = get_sonar_training_info()
-        render_training_profile("Processus d'entrainement", sonar_training)
-
         sonar_metrics = get_sonar_metrics()
-        sonar_kpis = st.columns(3)
-        with sonar_kpis[0]:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-card-label">Composantes PCA</div>
-                    <div class="kpi-card-value">{sonar_metrics.get('pca_components', 0)}</div>
-                    <div class="kpi-card-caption">Reduction dimensionnelle</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with sonar_kpis[1]:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-card-label">Silhouette</div>
-                    <div class="kpi-card-value">{sonar_metrics.get('silhouette', 0):.3f}</div>
-                    <div class="kpi-card-caption">Separabilite des clusters</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with sonar_kpis[2]:
-            st.markdown(
-                f"""
-                <div class="kpi-card">
-                    <div class="kpi-card-label">Inertie</div>
-                    <div class="kpi-card-value">{sonar_metrics.get('inertia', 0):.0f}</div>
-                    <div class="kpi-card-caption">Compacite du partitionnement</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        metric_cols = st.columns(3)
-        with metric_cols[0]:
-            st.markdown(
-                f"""
-                <div class="metric-card">
-                    <div class="metric-label">Observations</div>
-                    <div class="metric-value">{sonar_metrics.get('rows', 0)}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with metric_cols[1]:
-            st.markdown(
-                f"""
-                <div class="metric-card">
-                    <div class="metric-label">Composantes PCA</div>
-                    <div class="metric-value">{sonar_metrics.get('pca_components', 0)}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-        with metric_cols[2]:
-            st.markdown(
-                f"""
-                <div class="metric-card">
-                    <div class="metric-label">Score Silhouette</div>
-                    <div class="metric-value">{sonar_metrics.get('silhouette', 0):.3f}</div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+        render_training_profile("Processus d'entrainement", sonar_training)
 
         render_kpi_cards(
             [
                 {
-                    "label": "Clusters",
-                    "value": f"{sonar_metrics.get('pca_components', 0)}",
-                    "caption": "Composantes retenues par PCA",
+                    "label": "Meilleur modele",
+                    "value": sonar_metrics.get("best_model", "N/A"),
+                    "caption": "Comparaison multi-classifieurs",
                 },
                 {
-                    "label": "Silhouette",
-                    "value": f"{sonar_metrics.get('silhouette', 0):.3f}",
-                    "caption": "Separabilite des clusters",
+                    "label": "Accuracy",
+                    "value": f"{sonar_metrics.get('validation_accuracy', 0):.3f}",
+                    "caption": "Validation supervisee",
                 },
                 {
-                    "label": "Inertie",
-                    "value": f"{sonar_metrics.get('inertia', 0):.0f}",
-                    "caption": "Compacite du partitionnement",
+                    "label": "F1",
+                    "value": f"{sonar_metrics.get('validation_f1', 0):.3f}",
+                    "caption": "Classe positive: Mine (M)",
                 },
             ]
         )
-
-        metrics_df = pd.DataFrame(
-            {
-                "Metrique": ["Composantes PCA", "Silhouette x100", "Inertie / 1000"],
-                "Valeur": [
-                    float(sonar_metrics.get("pca_components", 0)),
-                    float(sonar_metrics.get("silhouette", 0)) * 100,
-                    float(sonar_metrics.get("inertia", 0)) / 1000,
-                ],
-            }
-        ).set_index("Metrique")
-        st.markdown("#### Vue graphique des resultats Sonar")
-        chart_cols = st.columns([1, 1])
-        with chart_cols[0]:
-            fig_sonar_bar = px.bar(
-                metrics_df.reset_index(),
-                x="Metrique",
-                y="Valeur",
-                color="Valeur",
-                color_continuous_scale=["#d9e2f2", "#051937"],
-                text="Valeur",
-            )
-            fig_sonar_bar.update_layout(
-                height=380,
-                margin=dict(l=20, r=20, t=20, b=20),
-                paper_bgcolor="white",
-                plot_bgcolor="white",
-                xaxis_title="",
-                yaxis_title="Valeur",
-                coloraxis_showscale=False,
-            )
-            fig_sonar_bar.update_traces(texttemplate="%{text:.2f}", textposition="outside")
-            st.plotly_chart(fig_sonar_bar, use_container_width=True)
-        with chart_cols[1]:
-            fig_sonar_line = px.line(metrics_df.reset_index(), x="Metrique", y="Valeur", markers=True)
-            fig_sonar_line.update_layout(
-                height=380,
-                margin=dict(l=20, r=20, t=20, b=20),
-                paper_bgcolor="white",
-                plot_bgcolor="white",
-                xaxis_title="",
-                yaxis_title="Valeur",
-            )
-            fig_sonar_line.update_traces(line=dict(color="#051937", width=3), marker=dict(size=10, color="#051937"))
-            st.plotly_chart(fig_sonar_line, use_container_width=True)
     except FileNotFoundError:
-        st.error("Modele Sonar non trouve. Executez d'abord: python scripts/train_sonar_unsupervised.py")
+        st.error("Modele Sonar non trouve. Executez: python scripts/train_sonar_supervised.py")
         return
 
-    st.markdown("#### Chargement des Donnees")
-    uploaded_file = st.file_uploader("Importer un fichier CSV Sonar", type=["csv"])
+    comparison = get_sonar_model_comparison()
+    if comparison:
+        comparison_df = pd.DataFrame(comparison)
+        numeric_cols = [col for col in ["Accuracy", "F1"] if col in comparison_df.columns]
+        if not comparison_df.empty and numeric_cols:
+            comparison_long = comparison_df.melt(
+                id_vars=["Modele"],
+                value_vars=numeric_cols,
+                var_name="Metrique",
+                value_name="Score",
+            )
+            fig = px.bar(
+                comparison_long,
+                x="Modele",
+                y="Score",
+                color="Metrique",
+                barmode="group",
+                color_discrete_sequence=["#051937", "#7f8c8d"],
+            )
+            fig.update_layout(height=360)
+            st.plotly_chart(fig, width="stretch")
+
+    st.markdown("### Chargement d'un echantillon Sonar")
+    uploaded_file = st.file_uploader("Importer un fichier CSV Sonar (60 colonnes)", type=["csv"])
 
     default_sample = [
         0.02, 0.0371, 0.0428, 0.0207, 0.0954, 0.0986, 0.1539, 0.1601, 0.3109, 0.2111,
@@ -556,232 +223,83 @@ def render_sonar_tab() -> None:
     ]
 
     if uploaded_file is not None:
-        uploaded_df = pd.read_csv(uploaded_file, header=None)
-        sample_df = uploaded_df.iloc[:, :60].apply(pd.to_numeric)
-        st.success("Fichier charge avec succes")
+        sample_df = pd.read_csv(uploaded_file, header=None).iloc[:, :60].apply(pd.to_numeric)
+        st.success("Fichier Sonar charge")
     else:
         sample_df = pd.DataFrame([default_sample])
-        st.info("Utilisation de l'exemple par defaut")
+        st.info("Exemple Sonar par defaut utilise")
 
-    spectral_df = pd.DataFrame(
-        {
-            "Canal": range(1, sample_df.shape[1] + 1),
-            "Valeur": sample_df.iloc[0].astype(float).tolist(),
-        }
-    ).set_index("Canal")
-    st.markdown("#### Profil spectral de la ligne Sonar")
-    st.line_chart(spectral_df)
+    if st.button("Predire classe Sonar", width="stretch"):
+        label = predict_sonar_label(sample_df)
+        class_name = "Mine" if label == "M" else "Rock"
+        st.success(f"Classe predite: {label} ({class_name})")
 
-    if st.button("Analyser", use_container_width=True, key="sonar_predict"):
-        try:
-            cluster = predict_sonar_cluster(sample_df)
-            cluster_kpi_cols = st.columns(3)
-            with cluster_kpi_cols[0]:
-                st.markdown(
-                    "<div class='kpi-card'><div class='kpi-card-label'>Cluster</div><div class='kpi-card-value'>%s</div><div class='kpi-card-caption'>Classe predite</div></div>"
-                    % cluster,
-                    unsafe_allow_html=True,
-                )
-            with cluster_kpi_cols[1]:
-                st.markdown(
-                    "<div class='kpi-card'><div class='kpi-card-label'>Composantes PCA</div><div class='kpi-card-value'>%s</div><div class='kpi-card-caption'>Reduction dimensionnelle</div></div>"
-                    % sonar_metrics.get('pca_components', 0),
-                    unsafe_allow_html=True,
-                )
-            with cluster_kpi_cols[2]:
-                st.markdown(
-                    "<div class='kpi-card'><div class='kpi-card-label'>Silhouette</div><div class='kpi-card-value'>%.3f</div><div class='kpi-card-caption'>Qualite du regroupement</div></div>"
-                    % sonar_metrics.get('silhouette', 0),
-                    unsafe_allow_html=True,
-                )
-            st.markdown(
-                f"""
-                <div class="card" style="border-left: 4px solid #051937;">
-                    <div style="text-align: center;">
-                        <div style="font-size: 0.82rem; color: #7f8c8d; margin-bottom: 0.4rem;">Cluster Predit</div>
-                        <div style="font-size: 2.3rem; font-weight: 800; color: #051937;">{cluster}</div>
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            distribution = pd.DataFrame({"Cluster": ["Prediction"], "Valeur": [cluster]})
-            fig_cluster = px.bar(
-                distribution,
-                x="Cluster",
-                y="Valeur",
-                color="Valeur",
-                color_continuous_scale=["#d9e2f2", "#051937"],
-                text="Valeur",
-            )
-            fig_cluster.update_layout(
-                height=280,
-                margin=dict(l=20, r=20, t=20, b=20),
-                paper_bgcolor="white",
-                plot_bgcolor="white",
-                xaxis_title="",
-                yaxis_title="Cluster",
-                coloraxis_showscale=False,
-            )
-            fig_cluster.update_traces(texttemplate="%{text}", textposition="outside")
-            st.plotly_chart(fig_cluster, use_container_width=True)
-        except FileNotFoundError as error:
-            st.error(str(error))
 
+def render_fruits_tab() -> None:
+    st.markdown("## Fruits - Clustering non supervise")
+
+    try:
+        fruits_training = get_fruits_training_info()
+        fruits_metrics = get_fruits_metrics()
+        render_training_profile("Processus d'entrainement", fruits_training)
+
+        render_kpi_cards(
+            [
+                {
+                    "label": "Clusters",
+                    "value": f"{fruits_metrics.get('n_clusters', 0)}",
+                    "caption": "Selection automatique via silhouette",
+                },
+                {
+                    "label": "Silhouette",
+                    "value": f"{fruits_metrics.get('silhouette', 0):.3f}",
+                    "caption": "Qualite de separation",
+                },
+                {
+                    "label": "Inertie",
+                    "value": f"{fruits_metrics.get('inertia', 0):.1f}",
+                    "caption": "Compacite des groupes",
+                },
+            ]
+        )
+    except FileNotFoundError:
+        st.error("Modele Fruits non trouve. Executez: python scripts/train_fruits_unsupervised.py")
+        return
+
+    feature_columns = get_fruits_feature_columns() or ["feature_1", "feature_2"]
+    st.markdown("### Predire le cluster d'un point")
+    col1, col2 = st.columns(2)
+    with col1:
+        x_value = st.number_input(feature_columns[0], value=22.0, step=0.1)
+    with col2:
+        y_value = st.number_input(feature_columns[1], value=11.0, step=0.1)
+
+    if st.button("Predire cluster Fruits", width="stretch"):
+        sample = pd.DataFrame([[x_value, y_value]], columns=feature_columns)
+        cluster = predict_fruits_cluster(sample)
+        st.success(f"Cluster predit: {cluster}")
 
 
 def render_info_tab() -> None:
-    st.markdown(
-        """
-        <div class="section-title">
-            <span class="section-icon">○</span> Documentation Technique
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    st.markdown("## Documentation technique")
 
-    doc_cols = st.columns(3)
-    with doc_cols[0]:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-card-label">Dossier artefacts</div>
-                <div class="kpi-card-value">artifacts/</div>
-                <div class="kpi-card-caption">Chemin relatif du projet</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with doc_cols[1]:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-card-label">Pokemon</div>
-                <div class="kpi-card-value">R^2 0.950</div>
-                <div class="kpi-card-caption">Gradient Boosting</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with doc_cols[2]:
-        st.markdown(
-            """
-            <div class="kpi-card">
-                <div class="kpi-card-label">Sonar</div>
-                <div class="kpi-card-value">Silhouette 0.236</div>
-                <div class="kpi-card-caption">PCA + KMeans</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    st.markdown("#### Installation et lancement")
-    install_cols = st.columns(2)
-    with install_cols[0]:
-        st.markdown(
-            """
-            <div class="result-panel">
-                <h4>Pre-requis</h4>
-                <div class="result-panel-subtitle">Installer les dependances avant le premier lancement.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.code("pip install -r requirements.txt", language="bash")
-    with install_cols[1]:
-        st.markdown(
-            """
-            <div class="result-panel">
-                <h4>Execution</h4>
-                <div class="result-panel-subtitle">Entrainement, verification puis ouverture de l'application.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.code(
-            """python scripts/train_pokemon_supervised.py
-python scripts/train_sonar_unsupervised.py
+    st.markdown("### Commandes")
+    st.code(
+        """python scripts/train_pokemon_supervised.py
+python scripts/train_sonar_supervised.py
+python scripts/train_fruits_unsupervised.py
 python scripts/smoke_test_artifacts.py
 streamlit run app.py""",
-            language="bash",
-        )
+        language="bash",
+    )
 
-    st.markdown("#### Architecture du projet")
-    architecture_cols = st.columns(2)
-    with architecture_cols[0]:
-        st.markdown(
-            """
-            <div class="result-panel">
-                <h4>Package source</h4>
-                <div class="result-panel-subtitle">Modules metier et helpers reutilisables.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            """
-            - `src/ml_m2/domain/` : Entites metier et objets de domaine
-            - `src/ml_m2/application/` : Cas d'usage et logique d'orchestration
-            - `src/ml_m2/infrastructure/` : Acces aux artefacts et services externes
-            - `src/ml_m2/presentation/streamlit/` : UI Streamlit et composants
-            - `app.py` : Point d'entree minimal
-            """
-        )
-    with architecture_cols[1]:
-        st.markdown(
-            """
-            <div class="result-panel">
-                <h4>Flux d'utilisation</h4>
-                <div class="result-panel-subtitle">Entrainer, verifier, puis consulter les resultats dans l'interface.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            """
-            - Train Pokemon avec 7 attributs et comparaison de 9 modeles
-            - Train Sonar avec StandardScaler + PCA + KMeans
-            - Sauvegarde des artefacts dans le dossier relatif `artifacts/`
-            - Validation rapide avec le script de smoke tests
-            """
-        )
-
-    st.markdown("#### Modeles et sorties")
-    model_cols = st.columns(2)
-    with model_cols[0]:
-        st.markdown(
-            """
-            <div class="result-panel">
-                <h4>Pokemon</h4>
-                <div class="result-panel-subtitle">Regression supervisee sur le taux de victoire.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            """
-            - Meilleur modele : Gradient Boosting
-            - Metrique principale : R^2
-            - Sortie : pourcentage de victoire estime
-            """
-        )
-    with model_cols[1]:
-        st.markdown(
-            """
-            <div class="result-panel">
-                <h4>Sonar</h4>
-                <div class="result-panel-subtitle">Clustering non supervise pour la classification de signaux.</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown(
-            """
-            - Pipeline : StandardScaler -> PCA -> KMeans
-            - Metrique : silhouette score
-            - Sortie : cluster predit
-            """
-        )
-
-    st.markdown("#### Emplacement des artefacts")
+    st.markdown("### Artefacts")
     st.code(ARTIFACT_RELATIVE_PATH, language="text")
+
+    st.markdown(
+        """
+- Pokemon: regression supervisee pour le taux de victoire.
+- Sonar: classification supervisee (R/M).
+- Fruits: clustering non supervise sur deux variables numeriques.
+"""
+    )

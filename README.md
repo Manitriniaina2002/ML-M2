@@ -20,7 +20,7 @@ Production-grade ML platform with professional dashboard interface, clean layere
 |------|-------------|
 | Nom du projet | ML-M2 |
 | Type | Plateforme Machine Learning avec interface Streamlit |
-| Objectif | Fournir deux cas d'usage ML en production: prediction Pokemon et clustering Sonar |
+| Objectif | Fournir trois cas d'usage ML en production: prediction Pokemon, classification Sonar et clustering Fruits |
 | Langage principal | Python |
 | Interface | Streamlit |
 | Architecture | Clean architecture avec couches domain, application, infrastructure et presentation |
@@ -32,15 +32,16 @@ Production-grade ML platform with professional dashboard interface, clean layere
 | Etape | Description |
 |------|-------------|
 | 1. Preparation des donnees | Chargement des datasets Pokemon et Sonar depuis `data/` |
-| 2. Entrainement | Lancement des scripts `train_pokemon_supervised.py` et `train_sonar_unsupervised.py` |
-| 3. Evaluation | Calcul des metriques principales: R^2 pour Pokemon, silhouette pour Sonar |
+| 2. Entrainement | Lancement des scripts `train_pokemon_supervised.py`, `train_sonar_supervised.py` et `train_fruits_unsupervised.py` |
+| 3. Evaluation | Calcul des metriques principales: R^2 pour Pokemon, accuracy/F1 pour Sonar, silhouette pour Fruits |
 | 4. Sauvegarde | Export des modeles et metriques dans `artifacts/` |
 | 5. Smoke test | Verification rapide via `scripts/smoke_test_artifacts.py` |
 | 6. Publication | Upload des artefacts vers Hugging Face puis deploiement du Space Streamlit |
 
 **Features:**
 - **Pokémon Win Rate Prediction** : Supervised regression (Gradient Boosting, R² = 0.9499)
-- **Sonar Signal Clustering** : Unsupervised learning (PCA + KMeans, silhouette = 0.236)
+- **Sonar Signal Classification** : Supervised learning (accuracy/F1)
+- **Fruits Clustering** : Unsupervised learning (KMeans + silhouette)
 - **Professional Web Dashboard** : Streamlit interface with modern, clean design
 - **CI/CD Pipeline** : GitHub Actions → Hugging Face (Preview/Production)
 
@@ -65,12 +66,14 @@ ML-M2/
 │  ├─ presentation/streamlit/       # Streamlit UI, styles, and pages
 │  ├─ paths.py                      # Path configuration
 │  ├─ pokemon.py                    # Pokemon pipeline (7 features → win rate)
-│  ├─ sonar.py                      # Sonar pipeline (60 features → cluster)
+│  ├─ sonar.py                      # Sonar pipeline (60 features → class R/M)
+│  ├─ fruits.py                     # Fruits pipeline (2 features → cluster)
 │  └─ smoke.py                      # Validation tests
 ├─ scripts/
 │  ├─ _bootstrap.py                 # Import path setup
 │  ├─ train_pokemon_supervised.py   # Pokemon model training
-│  ├─ train_sonar_unsupervised.py   # Sonar model training
+│  ├─ train_sonar_supervised.py     # Sonar model training
+│  ├─ train_fruits_unsupervised.py  # Fruits model training
 │  └─ smoke_test_artifacts.py       # Smoke tests
 ├─ data/
 │  ├─ Index.txt
@@ -85,7 +88,8 @@ ML-M2/
 │     └─ tests.csv
 ├─ artifacts/                       # Generated (gitignored)
 │  ├─ pokemon_supervised.joblib
-│  └─ sonar_unsupervised_pipeline.joblib
+│  ├─ sonar_supervised_classifier.joblib
+│  └─ fruits_unsupervised_pipeline.joblib
 ├─ app.py                           # Streamlit web interface
 ├─ pyproject.toml                   # Package config
 ├─ requirements.txt                 # Dependencies
@@ -106,12 +110,14 @@ From the repository root:
 
 ```bash
 python scripts/train_pokemon_supervised.py
-python scripts/train_sonar_unsupervised.py
+python scripts/train_sonar_supervised.py
+python scripts/train_fruits_unsupervised.py
 ```
 
 **Output**: Models saved to `artifacts/`
 - `pokemon_supervised.joblib` (Gradient Boosting regressor)
-- `sonar_unsupervised_pipeline.joblib` (PCA + KMeans pipeline)
+- `sonar_supervised_classifier.joblib` (best classifier on Sonar)
+- `fruits_unsupervised_pipeline.joblib` (KMeans clustering pipeline)
 
 ### 3. Validate Installation
 
@@ -122,7 +128,8 @@ python scripts/smoke_test_artifacts.py
 Expected output:
 ```
 Pokemon prediction: 0.2227 (22.27% win rate)
-Sonar cluster: 1
+Sonar class: M
+Fruits cluster: 2
 Smoke tests passed
 ```
 
@@ -136,7 +143,8 @@ streamlit run app.py
 - **Home** : Platform overview with feature highlights and model status
 - **Pokémon** : Input 7 Pokémon stats to predict win rate (0-100%)
   - Color-coded recommendations: Green (>75%), Yellow (50-75%), Red (<50%)
-- **Sonar** : Upload CSV (60 features) or use embedded sample for cluster prediction
+- **Sonar** : Upload CSV (60 features) or use embedded sample for class prediction (R/M)
+- **Fruits** : Cluster prediction from two numeric variables
 - **Documentation** : Technical details and usage instructions
 
 **Design:**
@@ -177,19 +185,29 @@ The project is organized to keep the business logic independent from the UI:
 
 ### Sonar Model
 
-**Objective**: Cluster sonar signals (2 clusters)
+**Objective**: Classify sonar signals into `R` (Rock) or `M` (Mine)
 
 **Input Features**: 60 numeric values (frequency magnitudes)
 
 **Pipeline**:
-1. StandardScaler (normalize features)
-2. PCA (reduce to 95% variance → ~30 components)
-3. KMeans (k=2 clusters)
+1. Train/validation split (stratified)
+2. Model comparison (Logistic Regression, SVC, Random Forest, KNN)
+3. Select best model by accuracy then F1
 
 **Performance**:
-- Silhouette Score: 0.236
-- Inertia: 10080.22
+- Validation Accuracy and F1 reported in `sonar_metrics.json`
 - Training set: 208 observations
+
+### Fruits Model
+
+**Objective**: Cluster fruit samples from two numeric dimensions
+
+**Input Features**: 2 numeric values from `data/fruits - fruits.csv`
+
+**Pipeline**:
+1. StandardScaler (normalize features)
+2. KMeans search on k=2..5
+3. Select best k by silhouette score
 
 ## GitHub Configuration
 

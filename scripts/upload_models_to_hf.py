@@ -23,8 +23,10 @@ def main() -> None:
     required_files = [
         artifacts / "pokemon_supervised.joblib",
         artifacts / "pokemon_metrics.json",
-        artifacts / "sonar_unsupervised_pipeline.joblib",
+        artifacts / "sonar_supervised_classifier.joblib",
         artifacts / "sonar_metrics.json",
+        artifacts / "fruits_unsupervised_pipeline.joblib",
+        artifacts / "fruits_metrics.json",
     ]
     missing = [str(path) for path in required_files if not path.exists()]
     if missing:
@@ -44,9 +46,10 @@ def main() -> None:
 
     card = (
         "# ML-M2 Models\n\n"
-        "This repository stores two artifacts:\n\n"
+        "This repository stores three artifacts:\n\n"
         "- models/pokemon_supervised.joblib\n"
-        "- models/sonar_unsupervised_pipeline.joblib\n"
+        "- models/sonar_supervised_classifier.joblib\n"
+        "- models/fruits_unsupervised_pipeline.joblib\n"
     )
     api.upload_file(
         path_or_fileobj=card.encode("utf-8"),

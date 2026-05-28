@@ -5,6 +5,7 @@ import streamlit as st
 import ml_m2.infrastructure.hf_artifacts
 from ml_m2.presentation.streamlit.components import render_navigation
 from ml_m2.presentation.streamlit.pages import (
+    render_fruits_tab,
     render_info_tab,
     render_landing_page,
     render_pokemon_tab,
@@ -39,5 +40,7 @@ def main() -> None:
         render_pokemon_tab()
     elif page == "Sonar":
         render_sonar_tab()
+    elif page == "Fruits":
+        render_fruits_tab()
     elif page == "Documentation":
         render_info_tab()

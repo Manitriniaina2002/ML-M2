@@ -10,13 +10,16 @@ from ml_m2.paths import ARTIFACT_DIR
 _HF_MODEL_FILES = (
     ("models/pokemon_supervised.joblib", "pokemon_supervised.joblib"),
     ("models/pokemon_metrics.json", "pokemon_metrics.json"),
-    ("models/sonar_unsupervised_pipeline.joblib", "sonar_unsupervised_pipeline.joblib"),
+    ("models/sonar_supervised_classifier.joblib", "sonar_supervised_classifier.joblib"),
     ("models/sonar_metrics.json", "sonar_metrics.json"),
+    ("models/fruits_unsupervised_pipeline.joblib", "fruits_unsupervised_pipeline.joblib"),
+    ("models/fruits_metrics.json", "fruits_metrics.json"),
 )
 
 _REQUIRED_LOCAL = (
     "pokemon_supervised.joblib",
-    "sonar_unsupervised_pipeline.joblib",
+    "sonar_supervised_classifier.joblib",
+    "fruits_unsupervised_pipeline.joblib",
 )
 
 

@@ -234,6 +234,11 @@ html, body, [data-testid="stAppViewContainer"] {
     color: #27ae60;
 }
 
+.badge-classification {
+    background: rgba(5, 25, 55, 0.15);
+    color: #051937;
+}
+
 .badge-clustering {
     background: rgba(255, 159, 67, 0.15);
     color: #e67e22;

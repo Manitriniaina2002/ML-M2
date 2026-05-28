@@ -10,13 +10,15 @@ from ml_m2.paths import ARTIFACT_DIR
 
 
 POKEMON_MODEL_PATH = ARTIFACT_DIR / "pokemon_supervised.joblib"
-SONAR_MODEL_PATH = ARTIFACT_DIR / "sonar_unsupervised_pipeline.joblib"
+SONAR_MODEL_PATH = ARTIFACT_DIR / "sonar_supervised_classifier.joblib"
+FRUITS_MODEL_PATH = ARTIFACT_DIR / "fruits_unsupervised_pipeline.joblib"
 
 
 def artifact_paths() -> dict[str, Path]:
     return {
         "Pokemon": POKEMON_MODEL_PATH,
         "Sonar": SONAR_MODEL_PATH,
+        "Fruits": FRUITS_MODEL_PATH,
     }
 
 
@@ -39,3 +41,7 @@ def load_pokemon_payload() -> dict[str, Any]:
 
 def load_sonar_payload() -> dict[str, Any]:
     return load_payload(SONAR_MODEL_PATH)
+
+
+def load_fruits_payload() -> dict[str, Any]:
+    return load_payload(FRUITS_MODEL_PATH)

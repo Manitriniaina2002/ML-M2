@@ -49,7 +49,8 @@ jobs:
       - name: Train models
         run: |
           python scripts/train_pokemon_supervised.py
-          python scripts/train_sonar_unsupervised.py
+          python scripts/train_sonar_supervised.py
+          python scripts/train_fruits_unsupervised.py
 
       - name: Run smoke tests
         run: python scripts/smoke_test_artifacts.py

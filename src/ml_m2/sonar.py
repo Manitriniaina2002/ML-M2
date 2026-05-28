@@ -1,77 +1,125 @@
 import joblib
 import pandas as pd
-from sklearn.cluster import KMeans
-from sklearn.decomposition import PCA
-from sklearn.metrics import silhouette_score
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
 
 from ml_m2.paths import ARTIFACT_DIR, ROOT_DIR, ensure_artifact_dir
 
 
 DATA_PATH = ROOT_DIR / "data" / "sonar.all-data.csv"
-MODEL_PATH = ARTIFACT_DIR / "sonar_unsupervised_pipeline.joblib"
+MODEL_PATH = ARTIFACT_DIR / "sonar_supervised_classifier.joblib"
 METRICS_PATH = ARTIFACT_DIR / "sonar_metrics.json"
 
 
-def load_features() -> pd.DataFrame:
+def load_dataset() -> pd.DataFrame:
     dataframe = pd.read_csv(DATA_PATH, header=None)
-    return dataframe.iloc[:, :-1].apply(pd.to_numeric)
+    feature_columns = [f"F{i:02d}" for i in range(1, 61)]
+    dataframe.columns = [*feature_columns, "LABEL"]
+    for column in feature_columns:
+        dataframe[column] = pd.to_numeric(dataframe[column], errors="coerce")
+    dataframe["LABEL"] = dataframe["LABEL"].astype(str).str.strip().str.upper()
+    return dataframe.dropna(axis=0, how="any").copy()
 
 
-def build_pipeline() -> Pipeline:
-    return Pipeline(
-        steps=[
-            ("scaler", StandardScaler()),
-            ("pca", PCA(n_components=0.95, random_state=42)),
-            ("kmeans", KMeans(n_clusters=2, n_init=20, random_state=42)),
-        ]
-    )
+def compare_models(
+    x_train: pd.DataFrame,
+    x_valid: pd.DataFrame,
+    y_train: pd.Series,
+    y_valid: pd.Series,
+) -> pd.DataFrame:
+    model_specs = {
+        "Logistic Regression": Pipeline(
+            [("scaler", StandardScaler()), ("model", LogisticRegression(max_iter=2000))]
+        ),
+        "SVC (RBF)": Pipeline(
+            [("scaler", StandardScaler()), ("model", SVC(kernel="rbf", C=10, gamma="scale"))]
+        ),
+        "Random Forest": RandomForestClassifier(n_estimators=300, random_state=42),
+        "K-Neighbors": Pipeline(
+            [("scaler", StandardScaler()), ("model", KNeighborsClassifier(n_neighbors=7))]
+        ),
+    }
+
+    rows = []
+    for name, model in model_specs.items():
+        model.fit(x_train, y_train)
+        predictions = model.predict(x_valid)
+        rows.append(
+            {
+                "Modele": name,
+                "Accuracy": float(accuracy_score(y_valid, predictions)),
+                "F1": float(f1_score(y_valid, predictions, pos_label="M")),
+                "Model": model,
+            }
+        )
+    return pd.DataFrame(rows).sort_values(["Accuracy", "F1"], ascending=False).reset_index(drop=True)
 
 
 def train_sonar_model() -> dict:
-    features = load_features()
-    pipeline = build_pipeline()
-    pipeline.fit(features)
+    dataset = load_dataset()
+    feature_columns = [column for column in dataset.columns if column != "LABEL"]
+    x = dataset[feature_columns]
+    y = dataset["LABEL"]
 
-    labels = pipeline.predict(features)
-    scaled_features = pipeline.named_steps["scaler"].transform(features)
-    pca_features = pipeline.named_steps["pca"].transform(scaled_features)
+    x_train, x_valid, y_train, y_valid = train_test_split(
+        x,
+        y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y,
+    )
 
-    n_clusters = int(pipeline.named_steps["kmeans"].n_clusters)
+    results = compare_models(x_train, x_valid, y_train, y_valid)
+    best_row = results.iloc[0]
+    best_model = best_row["Model"]
+    best_predictions = best_model.predict(x_valid)
+
+    comparison_records = results.drop(columns=["Model"]).to_dict(orient="records")
     metrics = {
-        "rows": int(features.shape[0]),
-        "features": int(features.shape[1]),
-        "pca_components": int(pipeline.named_steps["pca"].n_components_),
-        "inertia": float(pipeline.named_steps["kmeans"].inertia_),
-        "silhouette": float(silhouette_score(pca_features, labels)),
+        "rows": int(dataset.shape[0]),
+        "features": int(len(feature_columns)),
+        "best_model": str(best_row["Modele"]),
+        "validation_accuracy": float(accuracy_score(y_valid, best_predictions)),
+        "validation_f1": float(f1_score(y_valid, best_predictions, pos_label="M")),
     }
     training = {
-        "learning_paradigm": "unsupervised",
-        "learning_paradigm_label": "Apprentissage non supervisé",
-        "task_type": "clustering",
-        "task_type_label": "Clustering",
-        "algorithm": "PCA + KMeans",
-        "evaluation_metric": "Silhouette",
+        "learning_paradigm": "supervised",
+        "learning_paradigm_label": "Apprentissage supervise",
+        "task_type": "classification",
+        "task_type_label": "Classification",
+        "target_column": "LABEL",
+        "target_description": "Classe sonar: R (Rock) / M (Mine)",
+        "algorithm": str(best_row["Modele"]),
+        "evaluation_metric": "Accuracy + F1",
         "pipeline_steps": [
-            "StandardScaler (normalisation)",
-            "PCA (95% de variance expliquée)",
-            f"KMeans (k={n_clusters} clusters)",
+            "Normalisation des 60 bandes de frequences",
+            "Train/validation split stratified",
+            "Comparaison de modeles de classification",
         ],
-        "n_clusters": n_clusters,
+        "train_test_split": "80% entrainement / 20% validation",
+        "feature_count": len(feature_columns),
+        "models_compared": [row["Modele"] for row in comparison_records],
     }
 
     ensure_artifact_dir()
     joblib.dump(
         {
-            "model_name": "PCA+KMeans",
-            "model": pipeline,
-            "feature_count": int(features.shape[1]),
+            "model_name": str(best_row["Modele"]),
+            "model": best_model,
+            "feature_columns": feature_columns,
+            "target_column": "LABEL",
             "metrics": metrics,
             "training": training,
+            "comparison": comparison_records,
         },
         MODEL_PATH,
     )
     METRICS_PATH.write_text(pd.Series(metrics).to_json(indent=2), encoding="utf-8")
 
-    return {"metrics": metrics, "model_path": MODEL_PATH}
+    return {"metrics": metrics, "comparison": results.drop(columns=["Model"]), "model_path": MODEL_PATH}

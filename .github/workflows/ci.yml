@@ -24,8 +24,11 @@ jobs:
       - name: Train Pokemon supervised model
         run: python scripts/train_pokemon_supervised.py
 
-      - name: Train Sonar unsupervised model
-        run: python scripts/train_sonar_unsupervised.py
+      - name: Train Sonar supervised model
+        run: python scripts/train_sonar_supervised.py
+
+      - name: Train Fruits unsupervised model
+        run: python scripts/train_fruits_unsupervised.py
 
       - name: Run artifact smoke tests
         run: python scripts/smoke_test_artifacts.py

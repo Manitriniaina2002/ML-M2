@@ -1,37 +1,53 @@
 from __future__ import annotations
 
 from ml_m2.application.dashboard import (
+    get_fruits_feature_columns,
+    get_fruits_metrics,
+    get_fruits_training_info,
     get_pokemon_feature_columns,
     get_pokemon_metrics,
     get_pokemon_model_comparison,
     get_pokemon_training_info,
     get_sonar_metrics,
+    get_sonar_model_comparison,
     get_sonar_training_info,
     list_artifact_status,
+    predict_fruits_cluster,
     predict_pokemon_win_rate,
     predict_sonar_cluster,
+    predict_sonar_label,
 )
 from ml_m2.infrastructure.artifacts import (
+    FRUITS_MODEL_PATH,
     POKEMON_MODEL_PATH,
     SONAR_MODEL_PATH,
+    load_fruits_payload,
     load_pokemon_payload,
     load_payload,
     load_sonar_payload,
 )
 
 __all__ = [
+    "FRUITS_MODEL_PATH",
     "POKEMON_MODEL_PATH",
     "SONAR_MODEL_PATH",
+    "get_fruits_feature_columns",
+    "get_fruits_metrics",
+    "get_fruits_training_info",
     "get_pokemon_feature_columns",
     "get_pokemon_metrics",
     "get_pokemon_model_comparison",
     "get_pokemon_training_info",
     "get_sonar_metrics",
+    "get_sonar_model_comparison",
     "get_sonar_training_info",
     "list_artifact_status",
+    "load_fruits_payload",
     "load_payload",
     "load_pokemon_payload",
     "load_sonar_payload",
+    "predict_fruits_cluster",
     "predict_pokemon_win_rate",
     "predict_sonar_cluster",
+    "predict_sonar_label",
 ]

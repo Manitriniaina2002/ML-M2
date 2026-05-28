@@ -23,7 +23,12 @@ def render_training_profile(title: str, training: dict) -> None:
     paradigm = training.get("learning_paradigm", "")
     task = training.get("task_type", "")
     paradigm_badge = "badge-supervised" if paradigm == "supervised" else "badge-unsupervised"
-    task_badge = "badge-regression" if task == "regression" else "badge-clustering"
+    if task == "regression":
+        task_badge = "badge-regression"
+    elif task == "classification":
+        task_badge = "badge-classification"
+    else:
+        task_badge = "badge-clustering"
     pipeline_text = " -> ".join(training.get("pipeline_steps", [])) or "-"
     compared_text = ", ".join(training.get("models_compared", [])) or "-"
 
@@ -81,8 +86,8 @@ def render_navigation() -> str:
         st.markdown('<div class="nav-wrapper">', unsafe_allow_html=True)
         selected = option_menu(
             None,
-            ["Accueil", "Pokemon", "Sonar", "Documentation"],
-            icons=["house", "controller", "activity", "book"],
+            ["Accueil", "Pokemon", "Sonar", "Fruits", "Documentation"],
+            icons=["house", "controller", "activity", "diagram-3", "book"],
             menu_icon="cast",
             default_index=0,
             orientation="horizontal",
