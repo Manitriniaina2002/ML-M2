@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import plotly.graph_objects as go
 import plotly.express as px
 import streamlit as st
 from streamlit_lottie import st_lottie
@@ -309,18 +310,34 @@ def render_fruits_tab() -> None:
         display_columns = ["feature", "value", "shap_value", "direction"]
         st.dataframe(contributions[display_columns].sort_values("shap_value", ascending=False), hide_index=True)
 
-        fig = px.bar(
-            contributions.sort_values("shap_value"),
-            x="shap_value",
-            y="feature",
-            orientation="h",
-            color="shap_value",
-            color_continuous_scale=["#d9e2f2", "#c0392b", "#051937"],
-            range_color=[float(contributions["shap_value"].min()), float(contributions["shap_value"].max())],
-            text=contributions.sort_values("shap_value")["shap_value"].map(lambda value: f"{value:+.3f}"),
+        ordered = contributions.sort_values("shap_value")
+        waterfall_labels = ["Base SHAP", *ordered["feature"].tolist(), "Proximite finale"]
+        waterfall_measures = ["absolute", *(["relative"] * len(ordered)), "total"]
+        waterfall_values = [explanation["base_value"], *ordered["shap_value"].tolist(), explanation["proximity_score"]]
+
+        fig = go.Figure(
+            go.Waterfall(
+                name="SHAP",
+                orientation="v",
+                measure=waterfall_measures,
+                x=waterfall_labels,
+                y=waterfall_values,
+                connector={"line": {"color": "#7f8c8d", "width": 1.5}},
+                increasing={"marker": {"color": "#2ecc71"}},
+                decreasing={"marker": {"color": "#e74c3c"}},
+                totals={"marker": {"color": "#051937"}},
+                text=[f"{value:+.3f}" for value in waterfall_values],
+                textposition="outside",
+                cliponaxis=False,
+            )
         )
-        fig.update_layout(height=320, coloraxis_showscale=False, xaxis_title="Contribution SHAP", yaxis_title="")
-        fig.update_traces(textposition="outside", cliponaxis=False)
+        fig.update_layout(
+            height=380,
+            xaxis_title="Etapes de la contribution locale",
+            yaxis_title="Score de proximité",
+            showlegend=False,
+            margin={"l": 30, "r": 20, "t": 20, "b": 60},
+        )
         st.plotly_chart(fig, width="stretch")
 
 
