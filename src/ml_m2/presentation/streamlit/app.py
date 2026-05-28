@@ -23,14 +23,27 @@ st.set_page_config(
 
 
 @st.cache_resource(show_spinner="Loading models from Hugging Face...")
-def _load_production_models() -> None:
-    ml_m2.infrastructure.hf_artifacts.ensure_artifacts_from_hub()
+def _load_production_models() -> tuple[bool, str | None]:
+    try:
+        ml_m2.infrastructure.hf_artifacts.ensure_artifacts_from_hub()
+        return True, None
+    except Exception:
+        return (
+            False,
+            (
+                "Les artefacts Hugging Face ne sont pas disponibles pour le moment. "
+                "L'application continue avec les fichiers locaux si présents."
+            ),
+        )
 
 
 
 def main() -> None:
-    _load_production_models()
+    loaded, warning_message = _load_production_models()
     apply_styles()
+
+    if not loaded and warning_message:
+        st.warning(warning_message)
 
     page = render_navigation()
 
