@@ -229,7 +229,7 @@ def render_sonar_tab() -> None:
         sample_df = pd.DataFrame([default_sample])
         st.info("Exemple Sonar par defaut utilise")
 
-    if st.button("Predire classe Sonar", width="stretch"):
+    if st.button("Predire classe Sonar"):
         label = predict_sonar_label(sample_df)
         class_name = "Mine" if label == "M" else "Rock"
         st.success(f"Classe predite: {label} ({class_name})")
@@ -274,7 +274,7 @@ def render_fruits_tab() -> None:
     with col2:
         y_value = st.number_input(feature_columns[1], value=11.0, step=0.1)
 
-    if st.button("Predire cluster Fruits", width="stretch"):
+    if st.button("Predire cluster Fruits"):
         sample = pd.DataFrame([[x_value, y_value]], columns=feature_columns)
         cluster = predict_fruits_cluster(sample)
         st.success(f"Cluster predit: {cluster}")
