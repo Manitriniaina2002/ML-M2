@@ -144,7 +144,7 @@ streamlit run app.py
 - **Pokémon** : Input 7 Pokémon stats to predict win rate (0-100%)
   - Color-coded recommendations: Green (>75%), Yellow (50-75%), Red (<50%)
 - **Sonar** : Upload CSV (60 features) or use embedded sample for class prediction (R/M)
-- **Fruits** : Cluster prediction from two numeric variables
+- **Fruits** : Cluster prediction from two numeric variables with local XAI and a SHAP waterfall chart
 - **Documentation** : Technical details and usage instructions
 
 **Design:**
@@ -210,6 +210,8 @@ The project is organized to keep the business logic independent from the UI:
 3. Select best k by silhouette score
 
 **XAI**: local explanations are provided with SHAP on the cluster assignment to show which variables push a sample toward the predicted cluster.
+
+**Visualization**: the Fruits tab now shows a waterfall chart for the SHAP contributions, plus the top contributing variables and a ranked table.
 
 ## GitHub Configuration
 
