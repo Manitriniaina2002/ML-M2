@@ -295,17 +295,32 @@ def render_fruits_tab() -> None:
         contributions["direction"] = contributions["shap_value"].apply(
             lambda value: "Favorise le cluster" if value >= 0 else "Eloigne du cluster"
         )
-        st.dataframe(contributions, hide_index=True)
+
+        top_contributions = contributions.reindex(contributions["shap_value"].abs().sort_values(ascending=False).index).head(2)
+        top_cards = st.columns(len(top_contributions))
+        for column, (_, row) in zip(top_cards, top_contributions.iterrows()):
+            with column:
+                st.metric(
+                    label=row["feature"],
+                    value=f"{row['shap_value']:+.3f}",
+                    delta=row["direction"],
+                )
+
+        display_columns = ["feature", "value", "shap_value", "direction"]
+        st.dataframe(contributions[display_columns].sort_values("shap_value", ascending=False), hide_index=True)
 
         fig = px.bar(
-            contributions,
+            contributions.sort_values("shap_value"),
             x="shap_value",
             y="feature",
             orientation="h",
             color="shap_value",
-            color_continuous_scale=["#d9e2f2", "#051937"],
+            color_continuous_scale=["#d9e2f2", "#c0392b", "#051937"],
+            range_color=[float(contributions["shap_value"].min()), float(contributions["shap_value"].max())],
+            text=contributions.sort_values("shap_value")["shap_value"].map(lambda value: f"{value:+.3f}"),
         )
-        fig.update_layout(height=280, coloraxis_showscale=False)
+        fig.update_layout(height=320, coloraxis_showscale=False, xaxis_title="Contribution SHAP", yaxis_title="")
+        fig.update_traces(textposition="outside", cliponaxis=False)
         st.plotly_chart(fig, width="stretch")
 
 
