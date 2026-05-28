@@ -43,8 +43,8 @@ def _load_production_models() -> tuple[bool, str | None]:
 
 
 def main() -> None:
-    loaded, warning_message = _load_production_models()
     ensure_local_artifacts()
+    loaded, warning_message = _load_production_models()
     apply_styles()
 
     if not loaded and warning_message:
