@@ -149,7 +149,7 @@ def render_pokemon_tab() -> None:
                     value=50.0,
                     step=1.0,
                 )
-        submitted = st.form_submit_button("Predire le taux de victoire", width="stretch")
+        submitted = st.form_submit_button("Predire le taux de victoire")
 
     if submitted:
         sample = pd.DataFrame([[values[col] for col in feature_columns]], columns=feature_columns)
